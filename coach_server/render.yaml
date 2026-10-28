@@ -1,0 +1,16 @@
+# One-click deploy on Render (render.com): New > Blueprint, pick this repo.
+services:
+  - type: web
+    name: mba-practice-lab-coach
+    runtime: node
+    rootDir: coach_server
+    buildCommand: npm ci --omit=dev
+    startCommand: node server.mjs
+    healthCheckPath: /health
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: COACH_ACCESS_CODE
+        sync: false
+      - key: ALLOWED_ORIGINS
+        value: "*"

@@ -1,0 +1,16 @@
+{
+  "name": "mba-practice-lab-coach-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Proxy that lets MBA Practice Lab call Claude for the AI case coach without shipping an API key in the app.",
+  "type": "module",
+  "main": "server.mjs",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.3.0"
+  }
+}
