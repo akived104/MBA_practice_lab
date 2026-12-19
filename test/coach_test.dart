@@ -94,8 +94,8 @@ void main() {
     final store = await seeded();
     final c = coachCaseFor(played(store, WorkingCapitalEngine.id));
     const coach = OfflineCoach();
-    final weak = await coach.feedback(c, turns(['Q', 'Sell more.']));
-    final strong = await coach.feedback(
+    final weak = await coach.feedback(CoachMode.interview, c, turns(['Q', 'Sell more.']));
+    final strong = await coach.feedback(CoachMode.interview,
         c,
         turns([
           'Q',
@@ -109,7 +109,7 @@ void main() {
     expect(weak.automated, isTrue);
     expect(strong.overall, greaterThan(weak.overall));
     expect(
-        () => coach.feedback(c, turns(['Q'])), throwsA(isA<CoachException>()));
+        () => coach.feedback(CoachMode.interview, c, turns(['Q'])), throwsA(isA<CoachException>()));
   });
 
   test('remote coach sends the case and turns, and maps errors', () async {
@@ -149,7 +149,7 @@ void main() {
     expect(requests.first.headers['x-coach-access-code'], 'abc');
     expect(body['mode'], 'debrief');
     expect(body['caseContext'], c.record);
-    final fb = await coach.feedback(c, turns(['Q', 'A']));
+    final fb = await coach.feedback(CoachMode.interview, c, turns(['Q', 'A']));
     expect(fb.overall, 4);
     expect(fb.scores.single.score, 5, reason: 'scores are clamped to 1-5');
     expect(fb.automated, isFalse);
@@ -171,7 +171,7 @@ void main() {
       ..turns.addAll(turns(['Q', 'A']));
     await store.saveCoachThread(th);
     await store.recordInterviewFeedback(
-        th, await const OfflineCoach().feedback(coachCaseFor(s), th.turns));
+        th, await const OfflineCoach().feedback(CoachMode.interview, coachCaseFor(s), th.turns));
     expect(store.coachThreadsFor(s.id), hasLength(1));
     final report = ProgressReport.of(store);
     expect(report.mockInterviews, 1);

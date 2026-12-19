@@ -71,6 +71,26 @@ After every simulation (on the debrief and summary screens) students can:
   business judgement, communication), strengths, improvements and a
   stronger closing answer.
 
+- **Boardroom Challenge.** From the BizSim scope: a board of four (CFO,
+  CMO, COO, CEO) questions the decisions in the attempt, each citing the
+  student's own rounds and figures. The board's assessment scores decision
+  quality on financial (30%), market (20%), operational (20%), strategic
+  (20%) and risk (10%) dimensions, gives a 0–100 decision-quality score,
+  a note from each board member and what to do differently.
+
+### Practice coach (AI agent)
+
+The **Coach** tab is an AI agent that works across everything the student
+has done, not just one attempt. It reads their progress, concept mastery,
+attempts and interview scores through tools, then acts: it proposes a
+practice plan (saved as a checklist whose steps open the simulation,
+drill, mock interview or Boardroom Challenge), offers the next
+simulation, and drills the student on weak concepts, scoring each answer
+(drill scores appear on Progress). It shows which data it checked, quotes
+only figures the simulation engines calculated, and never acts without a
+tap. Offline, a rule-based coach makes a plan from weak concepts and
+unfinished simulations and runs simple drills.
+
 The AI coach uses Claude through the small proxy in `coach_server/`, which
 keeps the Anthropic API key off students' devices. See
 [coach_server/README.md](coach_server/README.md) to deploy it, then build

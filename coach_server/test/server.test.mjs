@@ -124,7 +124,7 @@ test('access code, CORS and health', async () => {
     assert.equal(res.headers.get('access-control-allow-origin'), 'https://lab.example');
     res = await fetch(`${base}/health`, { headers: { origin: 'https://evil.example' } });
     assert.equal(res.headers.get('access-control-allow-origin'), null);
-    assert.deepEqual(await res.json(), { ok: true, model: 'claude-opus-5-5', accessCode: true });
+    assert.deepEqual(await res.json(), { ok: true, model: 'claude-opus-5-5', accessCode: true, agent: true });
   });
 });
 

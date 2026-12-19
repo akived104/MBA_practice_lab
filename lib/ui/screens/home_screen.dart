@@ -183,6 +183,21 @@ class HomeScreen extends StatelessWidget {
           SectionCard(
             child: Row(
               children: [
+                const Icon(Icons.auto_awesome_outlined),
+                const SizedBox(width: 12),
+                const Expanded(
+                    child: Text('Not sure what to practise next? Your practice '
+                        'coach reads your results, plans your week and drills '
+                        'you on weak concepts.')),
+                TextButton(
+                    onPressed: () => onNavigate(4),
+                    child: const Text('Coach')),
+              ],
+            ),
+          ),
+          SectionCard(
+            child: Row(
+              children: [
                 const Icon(Icons.newspaper_outlined),
                 const SizedBox(width: 12),
                 const Expanded(

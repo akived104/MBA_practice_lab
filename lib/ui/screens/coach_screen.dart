@@ -10,6 +10,13 @@ import '../widgets/common.dart';
 const coachModeLabels = {
   CoachMode.debrief: 'Debrief',
   CoachMode.interview: 'Mock interview',
+  CoachMode.boardroom: 'Boardroom Challenge',
+};
+
+const _modeIcons = {
+  CoachMode.debrief: Icons.forum_outlined,
+  CoachMode.interview: Icons.record_voice_over_outlined,
+  CoachMode.boardroom: Icons.groups_outlined,
 };
 
 /// Entry point to the case coach for one attempt: start a debrief or a
@@ -59,6 +66,12 @@ class CoachLauncherCard extends StatelessWidget {
                   label: const Text('Mock interview on this case'),
                   onPressed: () => open(CoachMode.interview),
                 ),
+              if (interview)
+                FilledButton.tonalIcon(
+                  icon: const Icon(Icons.groups_outlined),
+                  label: const Text('Boardroom Challenge'),
+                  onPressed: () => open(CoachMode.boardroom),
+                ),
             ],
           ),
           if (threads.isNotEmpty) ...[
@@ -67,13 +80,11 @@ class CoachLauncherCard extends StatelessWidget {
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 dense: true,
-                leading: Icon(th.mode == CoachMode.debrief
-                    ? Icons.forum_outlined
-                    : Icons.record_voice_over_outlined),
+                leading: Icon(_modeIcons[th.mode]),
                 title: Text(coachModeLabels[th.mode]!),
                 subtitle: Text('${formatDateTime(th.updatedAt)} · '
                     '${th.studentTurns} answers'
-                    '${th.feedback == null ? '' : ' · scored ${th.feedback!.overall}/5'}'),
+                    '${th.feedback == null ? '' : th.feedback!.decisionQuality != null ? ' · decision quality ${th.feedback!.decisionQuality}/100' : ' · scored ${th.feedback!.overall}/5'}'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => open(th.mode, threadId: th.id),
               ),
@@ -194,7 +205,7 @@ class _CoachScreenState extends State<CoachScreen> {
         final th = _thread!;
         setState(() => _scoring = true);
         try {
-          final fb = await _backend.feedback(_case!, th.turns);
+          final fb = await _backend.feedback(widget.mode, _case!, th.turns);
           if (mounted) await context.storeRead.recordInterviewFeedback(th, fb);
         } finally {
           if (mounted) setState(() => _scoring = false);
@@ -215,7 +226,8 @@ class _CoachScreenState extends State<CoachScreen> {
     context.store; // rebuild on store changes
     final th = _thread!;
     final t = Theme.of(context);
-    final interview = widget.mode == CoachMode.interview;
+    final interview = widget.mode != CoachMode.debrief;
+    final board = widget.mode == CoachMode.boardroom;
     final finished = th.feedback != null;
     final info = scenarioById(context.storeRead
         .session(widget.sessionId)!
@@ -230,7 +242,9 @@ class _CoachScreenState extends State<CoachScreen> {
               padding: const EdgeInsets.only(right: 8),
               child: TextButton.icon(
                 icon: const Icon(Icons.flag_outlined),
-                label: const Text('End and get feedback'),
+                label: Text(board
+                    ? "End and get the board's assessment"
+                    : 'End and get feedback'),
                 onPressed: _busy || th.studentTurns == 0
                     ? null
                     : _finishInterview,
@@ -262,8 +276,12 @@ class _CoachScreenState extends State<CoachScreen> {
                               child: CircularProgressIndicator(strokeWidth: 2)),
                           const SizedBox(width: 12),
                           Text(_scoring
-                              ? 'Scoring your interview…'
-                              : 'The coach is thinking…'),
+                              ? (board
+                                  ? 'The board is assessing your decisions…'
+                                  : 'Scoring your interview…')
+                              : board
+                                  ? 'The board is conferring…'
+                                  : 'The coach is thinking…'),
                         ]),
                       ),
                     if (_error != null)
@@ -297,13 +315,16 @@ class _CoachScreenState extends State<CoachScreen> {
                   ],
                 ),
               ),
-              if (!finished) _composer(t, interview),
+              if (!finished) _composer(t, widget.mode),
               if (finished)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                   child: Text(
-                      'This interview is finished. Start another from the '
-                      'simulation summary to try again.',
+                      board
+                          ? 'This board meeting is finished. Start another '
+                              'from the simulation summary to try again.'
+                          : 'This interview is finished. Start another from '
+                              'the simulation summary to try again.',
                       style: t.textTheme.bodySmall),
                 ),
             ],
@@ -313,12 +334,22 @@ class _CoachScreenState extends State<CoachScreen> {
     );
   }
 
-  Widget _composer(ThemeData t, bool interview) {
-    final quick = interview
-        ? const ['Can I take a moment to structure my thoughts?',
-            'Could you repeat the key numbers?']
-        : const ["I'm not sure. Can you give me a hint?",
-            "Let's wrap up with the key takeaways."];
+  Widget _composer(ThemeData t, CoachMode mode) {
+    final interview = mode != CoachMode.debrief;
+    final quick = switch (mode) {
+      CoachMode.interview => const [
+          'Can I take a moment to structure my thoughts?',
+          'Could you repeat the key numbers?'
+        ],
+      CoachMode.boardroom => const [
+          'Could you remind me of the figures you are referring to?',
+          'Let me explain the trade-off I was making.'
+        ],
+      CoachMode.debrief => const [
+          "I'm not sure. Can you give me a hint?",
+          "Let's wrap up with the key takeaways."
+        ],
+    };
     return Material(
       color: t.colorScheme.surfaceContainer,
       child: Padding(
@@ -384,13 +415,21 @@ class _Intro extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
-    final text = mode == CoachMode.debrief
-        ? 'The coach asks about the decisions you made, one question at a '
+    final text = switch (mode) {
+      CoachMode.debrief =>
+        'The coach asks about the decisions you made, one question at a '
             'time. Answer in your own words, and use numbers from your '
-            'results where you can.'
-        : 'This is a practice case interview based on the simulation. Answer '
+            'results where you can.',
+      CoachMode.interview =>
+        'This is a practice case interview based on the simulation. Answer '
             'as you would in a real interview. When you have given your '
-            'recommendation, choose "End and get feedback".';
+            'recommendation, choose "End and get feedback".',
+      CoachMode.boardroom =>
+        'You face the board: the CFO, CMO, COO and CEO each challenge the '
+            'decisions you made in this simulation. Defend them with business '
+            'logic and your own numbers. The board scores the quality of your '
+            'decisions, not just the profit.',
+    };
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Column(
@@ -464,8 +503,11 @@ class InterviewFeedbackCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context);
     final f = feedback;
+    final dq = f.decisionQuality;
     return SectionCard(
-      title: 'Interview feedback · ${f.overall}/5',
+      title: dq != null
+          ? "Board's assessment · decision quality $dq/100"
+          : 'Interview feedback · ${f.overall}/5',
       subtitle: f.automated
           ? 'Automated estimate from the offline coach'
           : 'From the AI coach. Practice feedback, not a grade.',
@@ -482,7 +524,10 @@ class InterviewFeedbackCard extends StatelessWidget {
                 children: [
                   Row(children: [
                     Expanded(
-                        child: Text(s.dimension,
+                        child: Text(
+                            boardroomWeights[s.dimension] == null
+                                ? s.dimension
+                                : '${s.dimension} (${(boardroomWeights[s.dimension]! * 100).round()}%)',
                             style: t.textTheme.titleSmall)),
                     Text('${s.score}/5'),
                   ]),
@@ -499,6 +544,21 @@ class InterviewFeedbackCard extends StatelessWidget {
                 ],
               ),
             ),
+          if (f.boardNotes.isNotEmpty) ...[
+            Text('From the board', style: t.textTheme.titleSmall),
+            const SizedBox(height: 4),
+            for (final n in f.boardNotes)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Text.rich(TextSpan(children: [
+                  TextSpan(
+                      text: '${n.member}: ',
+                      style: const TextStyle(fontWeight: FontWeight.w600)),
+                  TextSpan(text: n.note),
+                ])),
+              ),
+            const SizedBox(height: 8),
+          ],
           if (f.strengths.isNotEmpty) ...[
             Text('What went well', style: t.textTheme.titleSmall),
             BulletList(f.strengths, icon: Icons.check_circle_outline),
@@ -510,7 +570,12 @@ class InterviewFeedbackCard extends StatelessWidget {
             const SizedBox(height: 8),
           ],
           if (f.strongerAnswer.isNotEmpty) ...[
-            Text(f.automated ? 'Ideas to include' : 'A stronger closing answer',
+            Text(
+                f.automated
+                    ? 'Ideas to include'
+                    : f.isBoardroom
+                        ? 'What the board wants next time'
+                        : 'A stronger closing answer',
                 style: t.textTheme.titleSmall),
             const SizedBox(height: 4),
             Text(f.strongerAnswer),
