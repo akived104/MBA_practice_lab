@@ -5,6 +5,7 @@ import '../../data/coach.dart';
 import '../../data/progress.dart';
 import '../store_scope.dart';
 import '../transcript_pdf.dart';
+import '../widgets/skill_radar.dart';
 import '../widgets/common.dart';
 import 'concept_screen.dart';
 import 'leaderboard_screen.dart';
@@ -162,6 +163,11 @@ class ProgressScreen extends StatelessWidget {
                     : '${drills.length} · avg ${(drills.map((d) => d.score).reduce((a, b) => a + b) / drills.length).toStringAsFixed(1)}/5'),
               ],
             ),
+          ),
+          SectionCard(
+            title: 'Skill radar',
+            subtitle: 'Your practice across subjects',
+            child: SkillRadar(scores: subjectSkillScores(r)),
           ),
           SectionCard(
             title: 'Subjects',

@@ -372,6 +372,9 @@ class OfflinePracticeCoach implements PracticeCoachBackend {
         said.contains('new simulation') || said.contains('something new')) {
       return _case(learner);
     }
+    if (said.contains('explain') || said.contains('last attempt')) {
+      return _explainLast(learner);
+    }
     if (said.contains('next') || said.contains('which simulation')) {
       return _next(learner);
     }
@@ -459,6 +462,46 @@ class OfflinePracticeCoach implements PracticeCoachBackend {
               steps: steps),
       ],
       const ['get_learner_overview', 'get_concept_mastery', 'list_simulations'],
+      ai: false,
+    );
+  }
+
+  AgentReply _explainLast(Map<String, dynamic> learner) {
+    final attempts = _list(learner, 'attempts');
+    if (attempts.isEmpty) {
+      return AgentReply(
+        "You haven't run a simulation yet, so there is no attempt to "
+        'explain. Start one from Discover and ask me again afterwards.',
+        const [],
+        const ['list_attempts'],
+        ai: false,
+      );
+    }
+    final a = attempts.first;
+    final result = '${a['result'] ?? ''}'.trim();
+    return AgentReply(
+      'Your most recent attempt was ${a['title']} (${a['date'] ?? ''}, '
+      '${a['rounds'] ?? 0} rounds, ${a['conditions'] ?? 'standard'} '
+      'conditions).'
+      '${result.isEmpty ? '' : '\n\nWhat changed: $result.'}'
+      '\n\nOpen it under Progress to read the round-by-round debrief, or '
+      'face the Boardroom to defend your choices. (Offline coach: the AI '
+      'coach explains why each number moved.)',
+      [
+        if (a['status'] == 'completed' || a['status'] == 'debrief')
+          AgentAction(
+              type: 'plan',
+              title: 'Review this attempt',
+              summary: 'Defend your decisions in front of the board.',
+              steps: [
+                PlanStep(
+                    kind: 'boardroom',
+                    attemptId: a['id'] as String?,
+                    why: 'Explaining your reasoning out loud is the fastest '
+                        'way to find its gaps.'),
+              ]),
+      ],
+      const ['list_attempts', 'get_attempt'],
       ai: false,
     );
   }

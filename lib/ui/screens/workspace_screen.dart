@@ -286,7 +286,9 @@ class _WorkspaceScreenState extends State<WorkspaceScreen>
                     ]),
                   ),
           ),
-          body: _wide
+          body: Column(children: [
+            _KpiStrip(engine: engine, session: s),
+            Expanded(child: _wide
               ? Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -325,7 +327,8 @@ class _WorkspaceScreenState extends State<WorkspaceScreen>
               : TabBarView(
                   controller: _narrowTabs,
                   children: [briefPanel, dashboard, controls, evidence, journal],
-                ),
+                )),
+          ]),
           bottomNavigationBar: submitBar,
         ),
       ),
@@ -479,6 +482,114 @@ class _BriefPanel extends StatelessWidget {
           ],
         ),
       ],
+    );
+  }
+}
+
+/// The headline numbers, always in view while deciding, with the change
+/// since the last round.
+class _KpiStrip extends StatelessWidget {
+  const _KpiStrip({required this.engine, required this.session});
+  final ScenarioEngine engine;
+  final SimSession session;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    final current = session.rounds.isEmpty
+        ? engine.openingMetrics(session.initialState)
+        : session.rounds.last.result.metrics;
+    final previous = session.rounds.isEmpty
+        ? null
+        : session.rounds.length == 1
+            ? engine.openingMetrics(session.initialState)
+            : session.rounds[session.rounds.length - 2].result.metrics;
+    final headline = engine.metrics.where((m) => m.headline).toList();
+    if (headline.isEmpty) return const SizedBox.shrink();
+    return Container(
+      color: t.colorScheme.surfaceContainerLow,
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            for (final m in headline)
+              Padding(
+                padding: const EdgeInsets.only(right: 10),
+                child: _KpiChip(
+                    def: m, value: current[m.key] ?? 0, previous: previous?[m.key]),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _KpiChip extends StatelessWidget {
+  const _KpiChip({required this.def, required this.value, this.previous});
+  final MetricDef def;
+  final double value;
+  final double? previous;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    final delta = previous == null ? null : value - previous!;
+    final moved = delta != null && delta.abs() > 1e-9;
+    final good = moved && (delta > 0) == def.higherIsBetter;
+    final pct = moved && previous!.abs() > 1e-9
+        ? '${(delta / previous!.abs() * 100).abs().toStringAsFixed(0)}%'
+        : null;
+    final colour = !moved
+        ? t.colorScheme.onSurfaceVariant
+        : good
+            ? Colors.green.shade700
+            : t.colorScheme.error;
+    return Semantics(
+      label: '${def.label}: ${formatMetric(def.format, value)}'
+          '${moved ? ', ${delta > 0 ? 'up' : 'down'}${pct != null ? ' $pct' : ''} since last round' : ''}',
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 8, 14, 8),
+        decoration: BoxDecoration(
+          color: t.colorScheme.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: t.colorScheme.outlineVariant),
+          boxShadow: [
+            BoxShadow(
+                color: moved ? colour : t.colorScheme.primary,
+                offset: const Offset(-4, 0),
+                spreadRadius: -1),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(def.label,
+                style: t.textTheme.labelSmall
+                    ?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(formatMetric(def.format, value),
+                    style: t.textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w700)),
+                if (moved) ...[
+                  const SizedBox(width: 6),
+                  Icon(delta > 0 ? Icons.arrow_upward : Icons.arrow_downward,
+                      size: 14, color: colour),
+                  if (pct != null)
+                    Text(pct,
+                        style: t.textTheme.labelSmall?.copyWith(
+                            color: colour, fontWeight: FontWeight.w700)),
+                ],
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

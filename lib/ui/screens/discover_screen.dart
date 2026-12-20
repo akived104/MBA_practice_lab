@@ -122,8 +122,39 @@ class _ScenarioLibraryState extends State<ScenarioLibrary> {
             message: 'More scenarios are in development — see the Roadmap '
                 'tab.',
           ),
-        for (final s in list)
-          _ScenarioCard(info: s, assigned: assignedIds.contains(s.id)),
+        LayoutBuilder(builder: (context, box) {
+          final columns = box.maxWidth >= 860
+              ? 3
+              : box.maxWidth >= 560
+                  ? 2
+                  : 1;
+          const gap = 14.0;
+          final width = (box.maxWidth - gap * (columns - 1)) / columns;
+          final played = <String, bool>{};
+          for (final x in store.mySessions) {
+            played[x.scenarioId] = (played[x.scenarioId] ?? false) ||
+                x.status == SessionStatus.completed;
+          }
+          return Wrap(
+            spacing: gap,
+            runSpacing: gap,
+            children: [
+              for (final s in list)
+                SizedBox(
+                  width: width,
+                  child: _ScenarioCard(
+                    info: s,
+                    assigned: assignedIds.contains(s.id),
+                    status: !played.containsKey(s.id)
+                        ? null
+                        : played[s.id]!
+                            ? 'Completed'
+                            : 'In progress',
+                  ),
+                ),
+            ],
+          );
+        }),
       ],
     );
   }
@@ -194,61 +225,171 @@ class _ScenarioLibraryState extends State<ScenarioLibrary> {
   }
 }
 
+/// Cover colours and icon for each subject.
+(List<Color>, IconData) subjectArt(String subjectId) => switch (subjectId) {
+      'finance' => (
+          const [Color(0xFF0E2A47), Color(0xFF1F5F8B)],
+          Icons.account_balance_wallet_outlined
+        ),
+      'marketing' => (
+          const [Color(0xFF6A1B4D), Color(0xFFC2185B)],
+          Icons.campaign_outlined
+        ),
+      'operations' => (
+          const [Color(0xFF1B5E20), Color(0xFF1C8C84)],
+          Icons.precision_manufacturing_outlined
+        ),
+      'supply-chain' => (
+          const [Color(0xFF0D47A1), Color(0xFF0097A7)],
+          Icons.local_shipping_outlined
+        ),
+      'general-management' => (
+          const [Color(0xFF263238), Color(0xFF455A64)],
+          Icons.domain_outlined
+        ),
+      'negotiation' => (
+          const [Color(0xFF4A148C), Color(0xFF7B1FA2)],
+          Icons.handshake_outlined
+        ),
+      'ob' || 'hr' => (
+          const [Color(0xFFBF360C), Color(0xFFEF6C00)],
+          Icons.groups_2_outlined
+        ),
+      _ => (
+          const [Color(0xFF3E2723), Color(0xFF8D6E63)],
+          Icons.rocket_launch_outlined
+        ),
+    };
+
 class _ScenarioCard extends StatelessWidget {
-  const _ScenarioCard({required this.info, required this.assigned});
+  const _ScenarioCard(
+      {required this.info, required this.assigned, this.status});
   final ScenarioInfo info;
   final bool assigned;
+
+  /// 'Completed', 'In progress' or null when not started.
+  final String? status;
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
     final subject = subjects.firstWhere((s) => s.id == info.subjectId);
+    final (colors, icon) = subjectArt(info.subjectId);
+    final level = switch (info.difficulty) {
+      'Introductory' => 1,
+      'Intermediate' => 2,
+      _ => 3,
+    };
+    final plain = MediaQuery.of(context).highContrast;
+    Widget tag(String text, Color bg, Color fg) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          decoration: BoxDecoration(
+              color: bg, borderRadius: BorderRadius.circular(99)),
+          child: Text(text,
+              style: t.textTheme.labelSmall
+                  ?.copyWith(color: fg, fontWeight: FontWeight.w700)),
+        );
     return Card(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
         onTap: () => Navigator.push(
             context,
             MaterialPageRoute(
                 builder: (_) => ScenarioDetailScreen(scenarioId: info.id))),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              height: 96,
+              decoration: BoxDecoration(
+                color: plain ? t.colorScheme.primary : colors.first,
+                gradient: plain
+                    ? null
+                    : LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: colors),
+              ),
+              child: Stack(
                 children: [
-                  Expanded(
-                      child: Text(info.title, style: t.textTheme.titleLarge)),
-                  if (assigned)
-                    Pill('Assigned',
-                        icon: Icons.assignment_outlined,
-                        color: t.colorScheme.primaryContainer),
+                  Positioned(
+                    right: -10,
+                    bottom: -18,
+                    child: Icon(icon,
+                        size: 110, color: Colors.white.withValues(alpha: 0.12)),
+                  ),
+                  Center(child: Icon(icon, size: 40, color: Colors.white)),
+                  Positioned(
+                    left: 10,
+                    top: 10,
+                    child: Wrap(spacing: 6, children: [
+                      if (assigned)
+                        tag('Assigned', Colors.white, colors.first),
+                      if (status != null)
+                        tag(status == 'Completed' ? '✓ Completed' : status!,
+                            Colors.white.withValues(alpha: 0.9), colors.first),
+                    ]),
+                  ),
                 ],
               ),
-              const SizedBox(height: 4),
-              Text('${info.role} · ${info.context}',
-                  style: t.textTheme.bodyMedium),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Pill(subject.name, icon: Icons.category_outlined),
-                  Pill(info.durationLabel, icon: Icons.schedule),
-                  Pill(info.structure, icon: Icons.repeat),
-                  Pill(info.difficulty, icon: Icons.signal_cellular_alt),
-                  Pill(info.teamMode ? 'Team' : 'Individual',
-                      icon: Icons.person_outline),
-                  Pill(switch (info.style) {
-                    DecisionStyle.quantitative => 'Quantitative',
-                    DecisionStyle.qualitative => 'Qualitative',
-                    DecisionStyle.mixed => 'Mixed',
-                  }, icon: Icons.functions),
+                  tag(subject.name, colors.last.withValues(alpha: 0.12),
+                      colors.first),
+                  const SizedBox(height: 8),
+                  Text(info.title,
+                      style: t.textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 4),
+                  Text(info.role,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: t.textTheme.bodySmall
+                          ?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Icon(Icons.schedule,
+                          size: 16, color: t.colorScheme.onSurfaceVariant),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(info.durationLabel,
+                            style: t.textTheme.bodySmall),
+                      ),
+                      const SizedBox(width: 12),
+                      Semantics(
+                        label: 'Difficulty: ${info.difficulty}',
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            for (var i = 1; i <= 3; i++)
+                              Padding(
+                                padding: const EdgeInsets.only(right: 3),
+                                child: Icon(Icons.circle,
+                                    size: 9,
+                                    color: i <= level
+                                        ? colors.first
+                                        : t.colorScheme.outlineVariant),
+                              ),
+                            const SizedBox(width: 4),
+                            ExcludeSemantics(
+                              child: Text(info.difficulty,
+                                  style: t.textTheme.bodySmall),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
