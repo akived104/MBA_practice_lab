@@ -18,7 +18,7 @@ class LeaderboardScreen extends StatefulWidget {
 }
 
 class _LeaderboardScreenState extends State<LeaderboardScreen> {
-  late String _scenario = widget.scenarioId ?? 'ev-turnaround';
+  late String _scenario = widget.scenarioId ?? scenarios.first.id;
   bool _samples = true;
 
   @override

@@ -14,25 +14,24 @@ import 'package:mba_practice_lab/ui/widgets/common.dart';
 import 'coach_test.dart' show seeded;
 
 void main() {
-  test('leaderboard ranks EV attempts by average decision quality', () async {
+  test('leaderboard ranks finished attempts best first', () async {
     final store = await seeded();
-    final rows = leaderboard(store.sessions, 'ev-turnaround',
+    final rows = leaderboard(store.sessions, 'price-volume-dilemma',
         currentUserId: store.auth.currentId);
     expect(rows, isNotEmpty);
     for (var i = 1; i < rows.length; i++) {
       expect(rows[i - 1].score, greaterThanOrEqualTo(rows[i].score));
     }
-    expect(leaderboardRule(engineFor('ev-turnaround')).label,
-        'Average decision quality');
+    expect(leaderboardRule(engineFor('price-volume-dilemma')).label, startsWith('Final'));
     expect(
-        leaderboard(store.sessions, 'ev-turnaround',
+        leaderboard(store.sessions, 'price-volume-dilemma',
             currentUserId: null, includeSamples: false),
         isEmpty);
   });
 
   test('offline advisor explains a round from the engine output', () async {
     final store = await seeded();
-    final s = store.sessions.firstWhere((x) => x.scenarioId == 'ev-turnaround');
+    final s = store.sessions.firstWhere((x) => x.scenarioId == 'price-volume-dilemma');
     final engine = engineFor(s.scenarioId);
     final a = offlineRoundAdvice(
       engine: engine,
