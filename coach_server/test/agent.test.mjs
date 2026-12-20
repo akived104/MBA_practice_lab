@@ -62,6 +62,27 @@ test('action tools validate ids before showing anything', () => {
   assert.equal(actions[0].steps[1].attemptId, 's1');
 });
 
+test('create_practice_case validates the simulation, difficulty and concept', () => {
+  const s = parseSnapshot(learner);
+  const actions = [];
+  const base = {
+    scenario_id: 'working_capital', title: 'Kesar Home: cash squeeze', company: 'Kesar Home Essentials',
+    market: 'Modern trade in Gujarat', setting: 'Orders have doubled.', twist: 'Longer credit terms.',
+    difficulty: 'harder', concept_id: 'ccc', reason: 'You finished the original.',
+  };
+  assert.equal(runAgentTool(s, 'create_practice_case', { ...base, scenario_id: 'nope' }, actions).isError, true);
+  assert.equal(runAgentTool(s, 'create_practice_case', { ...base, difficulty: 'extreme' }, actions).isError, true);
+  assert.equal(runAgentTool(s, 'create_practice_case', { ...base, concept_id: 'zzz' }, actions).isError, true);
+  assert.equal(runAgentTool(s, 'create_practice_case', { ...base, company: ' ' }, actions).isError, true);
+  assert.equal(actions.length, 0);
+  runAgentTool(s, 'create_practice_case', { ...base, concept_id: '', setting: 'x'.repeat(900) }, actions);
+  assert.equal(actions.length, 1);
+  assert.equal(actions[0].type, 'practice_case');
+  assert.equal(actions[0].conceptId, null);
+  assert.equal(actions[0].setting.length, 700);
+  assert.equal(runAgentTool(s, 'create_practice_case', base, actions).isError, true, 'one case per reply');
+});
+
 test('agent loop runs tools, returns results in one message and collects actions', async () => {
   const client = fakeClient([
     { stop_reason: 'tool_use', content: [

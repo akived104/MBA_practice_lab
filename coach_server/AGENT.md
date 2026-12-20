@@ -27,7 +27,7 @@ Coach server runs the agent loop (up to 8 steps):
      └──────tool results────────────┘
         │  when Claude stops asking for tools
         ▼
-Reply + actions (plan card, open-simulation button, drill score)
+Reply + actions (plan card, open-simulation button, drill score, practice case)
 + the list of tools it used ("what I checked")
         │
         ▼
@@ -47,10 +47,29 @@ App shows them; nothing happens until the student taps
 | `propose_practice_plan` | Action | A 2–6 step plan card the student can save as a checklist |
 | `offer_simulation` | Action | A button that opens one simulation |
 | `record_drill_score` | Action | Scores the student's answer to a drill question (1–5), shown on Progress |
+| `create_practice_case` | Action | Writes a new case on top of a simulation: a fictional company, market and twist, at standard, harder or hardest difficulty. The engine still calculates every number |
 
 All tools use strict JSON schemas. The server checks every id the agent
 uses against the snapshot and returns an error the agent can recover from
 if one is wrong.
+
+## Practice cases: new simulations that never run out
+
+When a student finishes a simulation, they can ask the coach for a new
+case (or tap **Get a new practice case** on the summary screen). The agent
+calls `create_practice_case` and picks:
+
+- a simulation the student has played, ideally one that teaches a weak concept;
+- a fictional company, an Indian market and a twist ("your biggest customer
+  wants longer credit");
+- a difficulty that rises each time: **standard** (standard conditions),
+  **harder** (alternative conditions, so events arrive differently) or
+  **hardest** (alternative conditions plus a 10-minute limit per round).
+
+The app runs the case on the same tested engine with a fresh random seed,
+and swaps the engine's company name for the case's in every brief and
+message. The story is new; the maths is the engine's. Offline, the app
+picks from a built-in list of 20 case settings instead.
 
 ## Guardrails
 

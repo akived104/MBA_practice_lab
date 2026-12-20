@@ -39,6 +39,10 @@ async function coachTurn() {
         console.log(`  [open button] ${a.scenarioId}: ${a.reason}`);
       } else if (a.type === 'drill_score') {
         console.log(`  [drill score] ${a.conceptId}: ${a.score}/5 - ${a.feedback}`);
+      } else if (a.type === 'practice_case') {
+        console.log(`  [practice case] ${a.title} (${a.difficulty}, runs on ${a.scenarioId})`);
+        console.log(`     ${a.company} · ${a.market}: ${a.setting}`);
+        console.log(`     What is different: ${a.twist}`);
       }
     }
     console.log(`\nCoach: ${out.reply}`);

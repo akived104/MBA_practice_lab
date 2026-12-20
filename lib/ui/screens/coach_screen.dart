@@ -136,7 +136,8 @@ class _CoachScreenState extends State<CoachScreen> {
     if (_thread != null) return;
     final store = context.storeRead;
     final s = store.session(widget.sessionId)!;
-    _case = coachCaseFor(s);
+    _case = coachCaseFor(s,
+        practiceCase: context.storeRead.practiceCase(s.caseId));
     _offline = !store.coachServer.isSet;
     final existing =
         widget.threadId == null ? null : store.coachThread(widget.threadId!);

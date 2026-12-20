@@ -44,6 +44,26 @@ export function mockClient() {
       }
       return text('Thanks. I have recorded that drill score on your Progress page. Want another question, or shall we move to the next step of your plan?');
     }
+    if (said.includes('case')) {
+      if (!r.list_simulations) return use(['list_simulations', { subject: null }], ['get_concept_mastery', {}]);
+      const made = turn.some((m) => Array.isArray(m.content) && m.content.some((b) => b.name === 'create_practice_case'));
+      if (!made) {
+        const sim = r.list_simulations.find((s) => s.id === 'growing-sales-shrinking-cash' && s.attempts) ?? r.list_simulations.find((s) => s.attempts) ?? r.list_simulations[0];
+        const weak = r.get_concept_mastery?.weakConcepts?.[0];
+        return use(['create_practice_case', {
+          scenario_id: sim.id,
+          title: `Kesar Home Essentials: ${sim.title}`,
+          company: 'Kesar Home Essentials',
+          market: 'Modern trade in western India',
+          setting: 'Orders from two supermarket chains have doubled in a quarter, but both pay on long credit and the warehouse is filling up.',
+          twist: 'Your biggest customer is asking for even longer credit terms.',
+          difficulty: 'harder',
+          concept_id: weak?.id ?? '',
+          reason: `You have played ${sim.title}, so this case uses the same model with a new company and alternative conditions.`,
+        }]);
+      }
+      return text('Here is a new case on the model you already know, at a harder level: Kesar Home Essentials, with a customer pushing for longer credit. Start it when you are ready, and tell me how you plan to protect cash in month 1.');
+    }
     if (said.includes('drill')) {
       if (!r.get_concept_mastery) return use(['get_concept_mastery', {}]);
       const c = r.get_concept_mastery.weakConcepts[0] ?? r.get_concept_mastery.concepts[0];

@@ -113,7 +113,12 @@ class _RoundAdvisorCardState extends State<RoundAdvisorCard> {
       final advice = ai
           ? await store
               .remoteCoach(store.coachServer)
-              .roundAdvice(coachCaseFor(widget.session).record, widget.round)
+              .roundAdvice(
+                  coachCaseFor(widget.session,
+                          practiceCase:
+                              store.practiceCase(widget.session.caseId))
+                      .record,
+                  widget.round)
           : _offline();
       await store.saveRoundAdvice(widget.session.id, widget.round, advice);
     } on CoachException catch (e) {

@@ -13,6 +13,7 @@ export 'auth.dart' show Account, AuthException;
 import 'auth.dart';
 import 'coach.dart';
 import 'news.dart';
+import 'practice_case.dart';
 import 'practice_coach.dart';
 import 'round_advisor.dart';
 import 'persistence.dart';
@@ -391,6 +392,51 @@ class AppStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// A practice case by id, from any account (faculty review included).
+  PracticeCase? practiceCase(String? id) {
+    if (id == null) return null;
+    for (final p in _practice) {
+      for (final c in p.cases) {
+        if (c.id == id) return c;
+      }
+    }
+    return null;
+  }
+
+  /// The round brief as the student sees it: the engine's brief, with the
+  /// practice case's company swapped in when the attempt plays a case.
+  RoundBrief briefFor(SimSession s, SimState state, int round) => caseBrief(
+      practiceCase(s.caseId),
+      s.scenarioId,
+      engineFor(s.scenarioId).roundBrief(state, round, s.conditions));
+
+  /// Scenario text (context, messages) as the student sees it in a case.
+  String caseTextFor(SimSession s, String text) =>
+      caseText(practiceCase(s.caseId), s.scenarioId, text);
+
+  /// Saves a case the coach wrote, if it isn't saved yet.
+  Future<void> savePracticeCase(PracticeCase c) async {
+    final p = practiceCoach;
+    if (p.cases.any((x) => x.id == c.id)) return;
+    p.cases.add(c);
+    await _savePractice();
+    await _track('case_saved', '${c.scenarioId} ${c.difficulty.name}');
+    notifyListeners();
+  }
+
+  /// Saves the case and starts an attempt at it: the engine runs with the
+  /// case's conditions, a fresh seed and, for the hardest level, a time
+  /// limit on every round.
+  Future<SimSession> startPracticeCase(PracticeCase c) async {
+    await savePracticeCase(c);
+    return startSession(
+      scenarioId: c.scenarioId,
+      conditions: c.difficulty.conditions,
+      roundTimeLimitMinutes: c.difficulty.roundTimeLimitMinutes,
+      caseId: c.id,
+    );
+  }
+
   /// Clears the conversation; the saved plan and drill scores stay.
   Future<void> clearPracticeChat() async {
     practiceCoach.turns.clear();
@@ -486,6 +532,7 @@ class AppStore extends ChangeNotifier {
     String? replayOfId,
     String? replayKind,
     int? roundTimeLimitMinutes,
+    String? caseId,
   }) async {
     final engine = engineFor(scenarioId);
     final a = assignment(assignmentId);
@@ -513,6 +560,7 @@ class AppStore extends ChangeNotifier {
       assignmentId: a?.id,
       replayOfId: replayOfId,
       replayKind: replayKind,
+      caseId: caseId,
       createdAt: now,
       updatedAt: now,
       initialState: state,
@@ -543,6 +591,7 @@ class AppStore extends ChangeNotifier {
       replayOfId: original.id,
       replayKind: sameConditions ? 'same' : 'new',
       roundTimeLimitMinutes: original.roundTimeLimitMinutes,
+      caseId: original.caseId,
     );
   }
 
@@ -1161,6 +1210,9 @@ class AppStore extends ChangeNotifier {
       final mine = practiceCoach;
       if (mine.turns.isEmpty) mine.turns.addAll(restored.turns);
       mine.plan ??= restored.plan;
+      for (final c in restored.cases) {
+        if (!mine.cases.any((x) => x.id == c.id)) mine.cases.add(c);
+      }
       for (final d in restored.drills) {
         if (!mine.drills.any((x) => x.at == d.at && x.conceptId == d.conceptId)) {
           mine.drills.add(d);

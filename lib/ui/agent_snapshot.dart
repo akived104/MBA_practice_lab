@@ -137,8 +137,12 @@ Map<String, dynamic> learnerSnapshot(AppStore store) {
           'rounds': s.rounds.length,
           'conditions': s.conditions,
           'result': resultLine(s),
+          if (store.practiceCase(s.caseId) != null)
+            'case': store.practiceCase(s.caseId)!.title,
           if (i < _fullRecords && s.rounds.isNotEmpty)
-            'record': coachCaseFor(s).record,
+            'record': coachCaseFor(s,
+                    practiceCase: store.practiceCase(s.caseId))
+                .record,
         }
     ],
     'concepts': [
@@ -166,6 +170,22 @@ Map<String, dynamic> learnerSnapshot(AppStore store) {
           'question': d.question,
           'score': d.score,
           'date': formatDate(d.at),
+        }
+    ],
+    'cases': [
+      for (final c in pc.cases.reversed.take(20))
+        {
+          'id': c.id,
+          'scenarioId': c.scenarioId,
+          'title': c.title,
+          'company': c.company,
+          'difficulty': c.difficulty.name,
+          'created': formatDate(c.createdAt),
+          'attempts': attempts.where((s) => s.caseId == c.id).length,
+          'finished': attempts
+              .where((s) =>
+                  s.caseId == c.id && s.status == SessionStatus.completed)
+              .length,
         }
     ],
     'interviews': interviews,
