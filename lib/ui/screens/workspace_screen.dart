@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -215,32 +216,35 @@ class _WorkspaceScreenState extends State<WorkspaceScreen>
       blocker: blocker,
     );
 
+    final journalNote = Expanded(
+      child: Text(
+        _journal.isComplete
+            ? 'Journal complete · draft saved automatically'
+            : 'Journal: ${_journal.missingFields().length} item(s) to '
+                'complete · draft saved automatically',
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
+    );
+    final lockButton = FilledButton.icon(
+      onPressed: _submitting || blocker != null ? null : () => _submit(s),
+      icon: _submitting
+          ? const SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2))
+          : const Icon(Icons.lock_outline),
+      label: const Text('Review and lock'),
+    );
+    // On the web the hosting provider's badge can sit over the bottom-right
+    // corner, so the button goes on the left there.
     final submitBar = SafeArea(
       top: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
         child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                _journal.isComplete
-                    ? 'Journal complete · draft saved automatically'
-                    : 'Journal: ${_journal.missingFields().length} item(s) to '
-                        'complete · draft saved automatically',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ),
-            FilledButton.icon(
-              onPressed: _submitting || blocker != null ? null : () => _submit(s),
-              icon: _submitting
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Icon(Icons.lock_outline),
-              label: const Text('Review and lock'),
-            ),
-          ],
+          children: kIsWeb
+              ? [lockButton, const SizedBox(width: 16), journalNote]
+              : [journalNote, const SizedBox(width: 8), lockButton],
         ),
       ),
     );
