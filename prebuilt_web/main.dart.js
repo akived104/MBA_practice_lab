@@ -122837,7 +122837,7 @@ a2.drawCircle(a3.a,a3.b,3.5,i)
 i.delete()
 g=B.h.gO(B.h.gO(b[j].a.split(" & ")).split(" "))
 f=new A.l3(new A.ej(g,c,c,B.bu,c,c,c,c,c,c,a0),B.aE,B.aA,new A.fo(1),c,c,c,c,B.b4,c)
-f.a9k(90)
+f.a9k(120)
 e=a4.$2(j,1.16)
 a3=f.b
 r=a3.c

@@ -142,7 +142,7 @@ class _RadarPainter extends CustomPainter {
       final tp = TextPainter(
           text: TextSpan(text: name, style: label),
           textDirection: TextDirection.ltr)
-        ..layout(maxWidth: 90);
+        ..layout(maxWidth: 120);
       final p = at(i, 1.16);
       tp.paint(canvas, p - Offset(tp.width / 2, tp.height / 2));
     }
