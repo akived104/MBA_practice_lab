@@ -4,7 +4,9 @@
 # prebuilt_web/ instead so the site never goes down.
 #
 # Optional Netlify environment variables (Site configuration > Environment variables):
-#   COACH_URL          URL of the deployed coach_server, e.g. https://mba-practice-lab-coach.onrender.com
+#   COACH_URL          URL of the deployed coach_server, only needed for a coach hosted
+#                      outside this site (without it, the app uses the site's own
+#                      coach at /api/coach once ANTHROPIC_API_KEY is set)
 #   COACH_ACCESS_CODE  the access code set on coach_server, if any
 #   USE_PREBUILT=1     skip the Flutter build and deploy prebuilt_web/ directly
 set -uo pipefail

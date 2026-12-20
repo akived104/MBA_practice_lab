@@ -3,7 +3,8 @@
 ## Deploy
 
 - **Web app (Netlify):** Add new site > Import an existing project > pick this repo. `netlify.toml` does the rest: it installs Flutter 3.47.8 and runs `flutter build web --no-web-resources-cdn`, publishing `build/web`. If the Flutter build ever fails, `netlify_build.sh` deploys the prebuilt copy in `prebuilt_web/` instead. Optional Netlify environment variables: `COACH_URL`, `COACH_ACCESS_CODE`, `USE_PREBUILT=1`.
-- **AI case coach (Render):** New > Blueprint > pick this repo. `render.yaml` deploys `coach_server/`; set `ANTHROPIC_API_KEY` in Render, never in the repo.
+- **AI case coach (Netlify, free):** the coach also runs inside the Netlify site as an Edge Function (`netlify/edge-functions/coach.js`, at `/api/coach`). Add `ANTHROPIC_API_KEY` in the site's environment variables (mark it secret) and redeploy; the app finds the coach on its own. Never put the key in the repo.
+- **AI case coach (Render, optional):** New > Blueprint > pick this repo. `render.yaml` deploys `coach_server/`; set `ANTHROPIC_API_KEY` in Render, then set `COACH_URL` on Netlify.
 
 A Flutter application where students take managerial roles in fictional
 businesses, make decisions, see modeled consequences, and explain what they
