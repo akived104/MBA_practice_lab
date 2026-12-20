@@ -66,9 +66,10 @@ management 10%. The app turns these into a 0–100 decision-quality score.
 
 Create a key at [console.anthropic.com](https://console.anthropic.com)
 under **API keys**, and add credit to the account. As a rough guide, a
-full debrief or a mock interview with feedback costs about 10 to 30 US
-cents with the default model (`claude-opus-5-5`). Setting `COACH_EFFORT=low`
-or a smaller model such as `claude-sonnet-5-5` lowers that. Set a monthly
+full debrief or a mock interview with feedback costs a few US cents
+with the default model (`claude-sonnet-5-5`). Setting `COACH_EFFORT=low`
+lowers that; `COACH_MODEL=claude-opus-5-5` gives deeper coaching at about
+twice the price. Set a monthly
 spend limit in the Anthropic Console.
 
 ## 2. Deploy
@@ -129,7 +130,7 @@ See `.env.example`. All are environment variables.
 | `COACH_ACCESS_CODE` | none | If set, the app must send this code |
 | `ALLOWED_ORIGINS` | `*` | Comma-separated web origins allowed to call the server. Set it to your web app's address in production |
 | `RATE_LIMIT_PER_10_MIN` | 40 | Requests per IP address per 10 minutes |
-| `COACH_MODEL` | `claude-opus-5-5` | Claude model |
+| `COACH_MODEL` | `claude-sonnet-5-5` | Claude model (`claude-opus-5-5` for deeper, slower, costlier coaching) |
 | `COACH_EFFORT` | `medium` | Reasoning effort (`low` is faster and cheaper) |
 | `PORT` | 8787 | Port to listen on |
 

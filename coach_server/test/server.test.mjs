@@ -66,7 +66,7 @@ test('reply sends the fixed prompt, case record and fallback settings', async ()
     assert.deepEqual(await res.json(), { reply: 'Why did cash fall in month 2?' });
   });
   const p = client.calls[0];
-  assert.equal(p.model, 'claude-opus-5-5');
+  assert.equal(p.model, 'claude-sonnet-5-5');
   assert.equal(p.fallbacks, 'default');
   assert.deepEqual(p.betas, ['server-side-fallback-2026-07-01']);
   assert.deepEqual(p.thinking, { type: 'adaptive' });
@@ -124,7 +124,7 @@ test('access code, CORS and health', async () => {
     assert.equal(res.headers.get('access-control-allow-origin'), 'https://lab.example');
     res = await fetch(`${base}/health`, { headers: { origin: 'https://evil.example' } });
     assert.equal(res.headers.get('access-control-allow-origin'), null);
-    assert.deepEqual(await res.json(), { ok: true, model: 'claude-opus-5-5', accessCode: true, agent: true });
+    assert.deepEqual(await res.json(), { ok: true, model: 'claude-sonnet-5-5', accessCode: true, agent: true });
   });
 });
 

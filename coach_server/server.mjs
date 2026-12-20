@@ -81,7 +81,7 @@ function textOf(response) {
 
 export function createCoach({
   client = new Anthropic(),
-  model = process.env.COACH_MODEL || 'claude-opus-5-5',
+  model = process.env.COACH_MODEL || 'claude-sonnet-5-5',
   effort = process.env.COACH_EFFORT || 'medium',
 } = {}) {
   async function call({ system, messages, maxTokens, format, tools }) {
