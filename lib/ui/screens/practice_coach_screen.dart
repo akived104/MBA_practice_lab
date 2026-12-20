@@ -323,11 +323,12 @@ class _PracticeCoachScreenState extends State<PracticeCoachScreen> {
 
   Widget _composer(ThemeData t) {
     const quick = [
-      'Plan my practice for this week',
-      'Drill me on my weakest concept',
-      'Which simulation should I do next?',
-      'Give me a new practice case',
-      'What should I work on before interviews?',
+      (Icons.event_note_outlined, 'Plan my practice for this week'),
+      (Icons.track_changes, 'Drill me on my weakest concept'),
+      (Icons.explore_outlined, 'Which simulation should I do next?'),
+      (Icons.query_stats, 'Explain my last attempt'),
+      (Icons.auto_awesome_outlined, 'Give me a new practice case'),
+      (Icons.work_outline, 'What should I work on before interviews?'),
     ];
     return Material(
       color: t.colorScheme.surfaceContainer,
@@ -339,11 +340,20 @@ class _PracticeCoachScreenState extends State<PracticeCoachScreen> {
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(children: [
-                for (final q in quick)
+                for (final (icon, q) in quick)
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: ActionChip(
+                      avatar: Icon(icon, size: 18, color: t.colorScheme.primary),
                       label: Text(q),
+                      labelStyle: t.textTheme.labelLarge?.copyWith(
+                          color: t.colorScheme.primary,
+                          fontWeight: FontWeight.w600),
+                      backgroundColor: t.colorScheme.surface,
+                      side: BorderSide(
+                          color: t.colorScheme.primary.withValues(alpha: 0.6),
+                          width: 1.2),
+                      shape: const StadiumBorder(),
                       onPressed: _busy ? null : () => _send(q),
                     ),
                   ),
