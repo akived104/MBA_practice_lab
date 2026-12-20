@@ -99,3 +99,24 @@ test('fetchClient sends the key, version and betas, and retries when busy', asyn
   const bad = fetchClient('k', async () => new Response('{"error":{"message":"no"}}', { status: 401 }));
   await assert.rejects(bad.beta.messages.create({}), (e) => e.status === 401);
 });
+
+test('through a gateway base URL, betas and fallbacks are left out', async () => {
+  const seen = [];
+  const fake = async (url, init) => {
+    seen.push({ url, init });
+    return new Response(JSON.stringify(textResponse('hi')), { status: 200 });
+  };
+  const client = fetchClient('gw-key', fake, 'https://gateway.example/anthropic/');
+  assert.equal(client.gateway, true);
+  await client.beta.messages.create({
+    betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default', model: 'm',
+  });
+  assert.equal(seen[0].url, 'https://gateway.example/anthropic/v1/messages');
+  assert.equal(seen[0].init.headers['anthropic-beta'], undefined);
+  assert.equal(JSON.parse(seen[0].init.body).fallbacks, undefined);
+
+  const direct = fetchClient('k', fake);
+  await direct.beta.messages.create({ betas: ['b'], fallbacks: 'default', model: 'm' });
+  assert.equal(seen[1].url, 'https://api.anthropic.com/v1/messages');
+  assert.equal(JSON.parse(seen[1].init.body).fallbacks, 'default');
+});

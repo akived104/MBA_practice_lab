@@ -3,9 +3,12 @@
 //
 //   /api/coach/health, /api/coach/v1/coach, /api/coach/v1/agent, ...
 //
-// Set ANTHROPIC_API_KEY in the site's environment variables (optional:
-// COACH_ACCESS_CODE, COACH_MODEL, COACH_EFFORT). The app finds this coach
-// on its own when the key is set.
+// On Netlify's credit-based plans (Free included), Netlify AI Gateway
+// injects ANTHROPIC_API_KEY and ANTHROPIC_BASE_URL, so the coach works with
+// no key of your own and usage is paid in Netlify credits. To use your own
+// Anthropic key instead, set ANTHROPIC_API_KEY in the site's environment
+// variables. Optional: COACH_ACCESS_CODE, COACH_MODEL, COACH_EFFORT. The app
+// finds this coach on its own.
 //
 // Edge Functions must start their response within 40 seconds, but a coach
 // turn can take longer. So POST responses start at once with status 200,
@@ -26,11 +29,21 @@ const API_VERSION = '2026-10-21';
 
 const env = (name) => globalThis.Netlify?.env.get(name) ?? '';
 
-/** The one Messages API call the coach makes, over fetch. */
-export function fetchClient(apiKey, fetchImpl = fetch) {
-  async function create({ betas = [], ...params }) {
+const ANTHROPIC = 'https://api.anthropic.com';
+
+/**
+ * The one Messages API call the coach makes, over fetch. With a gateway
+ * base URL (Netlify AI Gateway), beta headers can't pass through, so the
+ * request goes without the server-side refusal fallback.
+ */
+export function fetchClient(apiKey, fetchImpl = fetch, baseUrl = ANTHROPIC) {
+  const base = (baseUrl || ANTHROPIC).replace(/\/+$/, '');
+  const gateway = base !== ANTHROPIC;
+  async function create({ betas = [], fallbacks, ...params }) {
+    if (!gateway && fallbacks !== undefined) params.fallbacks = fallbacks;
+    if (gateway) betas = [];
     for (let attempt = 0; ; attempt++) {
-      const res = await fetchImpl('https://api.anthropic.com/v1/messages', {
+      const res = await fetchImpl(`${base}/v1/messages`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -45,13 +58,14 @@ export function fetchClient(apiKey, fetchImpl = fetch) {
       const retry = [429, 500, 529].includes(res.status) && attempt < 2;
       if (!retry) {
         const e = new Error(json?.error?.message || `Claude API returned ${res.status}`);
+        console.error('Claude API error', res.status, gateway ? '(gateway)' : '', e.message);
         e.status = res.ok ? 502 : res.status;
         throw e;
       }
       await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
     }
   }
-  return { beta: { messages: { create } } };
+  return { gateway, beta: { messages: { create } } };
 }
 
 const CORS = {
@@ -67,10 +81,11 @@ const json = (status, body) => new Response(JSON.stringify(body), {
 /** Builds the request handler; exported for tests. */
 export function createHandler({
   apiKey = env('ANTHROPIC_API_KEY'),
+  baseUrl = env('ANTHROPIC_BASE_URL'),
   accessCode = env('COACH_ACCESS_CODE'),
   coach = apiKey
     ? createCoach({
-      client: fetchClient(apiKey),
+      client: fetchClient(apiKey, fetch, baseUrl),
       model: env('COACH_MODEL') || DEFAULT_MODEL,
       effort: env('COACH_EFFORT') || 'medium',
     })
@@ -93,7 +108,11 @@ export function createHandler({
         });
       }
       return json(200, {
-        ok: true, model: coach.model, accessCode: Boolean(accessCode), agent: true,
+        ok: true,
+        model: coach.model,
+        accessCode: Boolean(accessCode),
+        agent: true,
+        gateway: Boolean(baseUrl) && !baseUrl.startsWith(ANTHROPIC),
       });
     }
     try {
