@@ -62,6 +62,8 @@ void main() {
       await tester.enterText(fields.at(1), 'asha@example.com');
       await tester.enterText(fields.at(2), 'secret123');
       await tester.enterText(fields.at(3), 'secret123');
+      await tester.ensureVisible(find.text('Create account'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Create account'));
       await tester.runAsync(() => Future<void>.delayed(
           const Duration(milliseconds: 300)));
@@ -78,7 +80,7 @@ void main() {
       await tester.tap(find.text('Finish'));
       await tester.pumpAndSettle();
       expect(store.profile?.name, 'Asha');
-      expect(find.text('Hello, Asha'), findsOneWidget);
+      expect(find.text('Welcome back, Asha'), findsOneWidget);
     });
 
     testWidgets('every main screen renders without layout errors (${entry.key})',
