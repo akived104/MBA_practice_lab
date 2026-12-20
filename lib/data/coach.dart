@@ -31,19 +31,53 @@ class BoardNote {
 }
 
 class CoachTurn {
-  const CoachTurn(this.role, this.text, this.at);
+  const CoachTurn(this.role, this.text, this.at, {this.voice});
 
   /// 'coach' or 'student'.
   final String role;
   final String text;
   final DateTime at;
 
+  /// How a spoken answer was delivered; null for typed turns.
+  final SpokenAnswer? voice;
+
   bool get fromCoach => role == 'coach';
 
-  Map<String, dynamic> toJson() =>
-      {'role': role, 'text': text, 'at': at.toIso8601String()};
+  Map<String, dynamic> toJson() => {
+        'role': role,
+        'text': text,
+        'at': at.toIso8601String(),
+        if (voice != null) 'voice': voice!.toJson(),
+      };
   factory CoachTurn.fromJson(Map<String, dynamic> j) => CoachTurn(
-      j['role'] as String, j['text'] as String, DateTime.parse(j['at'] as String));
+      j['role'] as String, j['text'] as String, DateTime.parse(j['at'] as String),
+      voice: j['voice'] == null
+          ? null
+          : SpokenAnswer.fromJson((j['voice'] as Map).cast()));
+}
+
+/// Timing of a spoken answer, measured on the device. The recording itself
+/// is never kept: only the transcript and these numbers.
+class SpokenAnswer {
+  const SpokenAnswer({
+    required this.transcript,
+    required this.seconds,
+    required this.longPauses,
+  });
+
+  /// What the speech recogniser heard, before the student edited it.
+  final String transcript;
+  final double seconds;
+
+  /// Gaps of more than two seconds between recognised words.
+  final int longPauses;
+
+  Map<String, dynamic> toJson() =>
+      {'transcript': transcript, 'seconds': seconds, 'longPauses': longPauses};
+  factory SpokenAnswer.fromJson(Map<String, dynamic> j) => SpokenAnswer(
+      transcript: j['transcript'] as String? ?? '',
+      seconds: (j['seconds'] as num?)?.toDouble() ?? 0,
+      longPauses: (j['longPauses'] as num?)?.toInt() ?? 0);
 }
 
 class InterviewScore {
@@ -341,6 +375,10 @@ class RemoteCoach implements CoachBackend {
     }
     return j;
   }
+
+  /// POSTs [body] to a coach server [path] and returns the JSON reply.
+  Future<Map<String, dynamic>> postJson(String path, Map<String, dynamic> body) =>
+      _post(path, body);
 
   List<Map<String, String>> _turns(List<CoachTurn> turns) =>
       [for (final t in turns) {'role': t.role, 'text': t.text}];

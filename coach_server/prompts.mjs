@@ -68,6 +68,14 @@ Score each dimension from 1 (weak) to 5 (excellent for an MBA student), judging 
 
 In each comment, cite a specific decision or figure from the case record and something the student said in the meeting. In "boardNotes", give one or two sentences from each board member on the student's defence of the decisions in their area. In "nextMove", say in 60 to 100 words what the board would want the student to do differently next time. Address the student as "you".`;
 
+const ADVISOR = `Your job now is to act as the student's business advisor for one round of the simulation, the round named in the request. You combine three roles: a business analyst (where the company stands), a decision evaluator (what the student's decisions did, and the trade-offs between functions) and a market intelligence analyst (what competitors and the market did, and why).
+
+Rules:
+- The simulation engine calculated every number in the case record. Quote only figures that appear there, with the round they come from. Never estimate or invent a figure.
+- Explain; don't decide. Do not tell the student what to enter next round (no target prices, quantities or spends). In "watchNext", say what to watch or weigh, not what to choose.
+- Refer to the student's actual decisions and to the predictions and reasoning in their journal where they help.
+- Be specific and brief: plain sentences, no headings, Indian number formats as in the record.`;
+
 /** Builds the system prompt for a mode, with the case record appended. */
 export function systemPrompt(mode, caseContext) {
   const task = {
@@ -76,6 +84,7 @@ export function systemPrompt(mode, caseContext) {
     feedback: FEEDBACK,
     boardroom: BOARDROOM,
     boardroomFeedback: BOARDROOM_FEEDBACK,
+    advisor: ADVISOR,
   }[mode];
   return `${COMMON}\n\n${task}\n\n<case_record>\n${caseContext}\n</case_record>`;
 }
@@ -160,5 +169,32 @@ export const FEEDBACK_SCHEMA = {
     strengths: { type: 'array', items: { type: 'string' } },
     improvements: { type: 'array', items: { type: 'string' } },
     strongerAnswer: { type: 'string' },
+  },
+};
+
+/** JSON schema for the round advisor (structured outputs). */
+export const ADVISOR_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['position', 'decisions', 'market', 'concept', 'watchNext'],
+  properties: {
+    position: { type: 'string', description: 'Business analyst: where the company stands after the round, two or three sentences with figures' },
+    decisions: {
+      type: 'array',
+      description: 'Decision evaluator: two to four of the round\'s decisions',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['decision', 'effect', 'tradeOff'],
+        properties: {
+          decision: { type: 'string', description: 'The decision, e.g. "Price ₹99,000"' },
+          effect: { type: 'string', description: 'What it did this round, with figures' },
+          tradeOff: { type: 'string', description: 'The cost it created in another function' },
+        },
+      },
+    },
+    market: { type: 'string', description: 'Market intelligence: competitor and market moves and why, one or two sentences' },
+    concept: { type: 'string', description: 'The one concept that explains the round, named and explained in one or two sentences' },
+    watchNext: { type: 'string', description: 'What to watch or weigh next round, without prescribing decisions' },
   },
 };

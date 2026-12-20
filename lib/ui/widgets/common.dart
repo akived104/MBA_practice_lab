@@ -9,6 +9,8 @@ String formatMetric(MetricFormat f, num v) {
   switch (f) {
     case MetricFormat.lakh:
       return formatLakh(v);
+    case MetricFormat.crore:
+      return formatCrore(v);
     case MetricFormat.units:
       return formatUnits(v);
     case MetricFormat.percent:

@@ -1,6 +1,7 @@
 import 'capacity_engine.dart';
 import 'engine.dart';
 import 'erp_engine.dart';
+import 'ev_turnaround_engine.dart';
 import 'expansion_engine.dart';
 import 'launch_engine.dart';
 import 'negotiation_engine.dart';
@@ -22,6 +23,7 @@ final Map<String, ScenarioEngine> engines = {
   StartupEngine.id: StartupEngine(),
   NegotiationEngine.id: NegotiationEngine(),
   TeamEngine.id: TeamEngine(),
+  EvTurnaroundEngine.id: EvTurnaroundEngine(),
 };
 
 ScenarioEngine engineFor(String scenarioId) {

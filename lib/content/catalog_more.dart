@@ -4,6 +4,7 @@
 library;
 
 import '../engine/erp_engine.dart';
+import '../engine/ev_turnaround_engine.dart';
 import '../engine/expansion_engine.dart';
 import '../engine/launch_engine.dart';
 import '../engine/negotiation_engine.dart';
@@ -16,6 +17,52 @@ const _faculty = 'Replace or extend with your faculty\'s approved course '
     'material.';
 
 const moreConcepts = <Concept>[
+  // Strategy (EV turnaround, from the BizSim scope).
+  Concept(
+    id: 'cross-functional-tradeoffs',
+    name: 'Cross-functional trade-offs',
+    subjectId: 'strategy',
+    topic: 'Integrated strategy',
+    summary: 'A decision in one function moves the others: a price cut '
+        'changes volume, which changes production, inventory, supply needs '
+        'and cash. Good strategy chooses the trade-off on purpose.',
+    prerequisites: ['contribution-margin', 'profit-vs-cash'],
+    decisions: [
+      'Set price, production and purchasing together',
+      'Choose where to invest scarce cash',
+    ],
+    scenarioIds: [EvTurnaroundEngine.id],
+    misconceptions: [
+      'Each department can optimise its own numbers.',
+      'The highest profit always means the best decisions.',
+    ],
+    sources: [
+      'Suggested reading: Porter, "What Is Strategy?", Harvard Business '
+          'Review (1996) — fit across activities.',
+      _faculty,
+    ],
+  ),
+  Concept(
+    id: 'competitive-response',
+    name: 'Competitive response',
+    subjectId: 'strategy',
+    topic: 'Competition',
+    summary: 'Rivals react to your moves. Matching a price cut can start a '
+        'price war that lowers margins for everyone; differentiating or '
+        'changing segment can avoid it.',
+    prerequisites: ['price-elasticity'],
+    decisions: ['Respond to a rival\'s price cut', 'Choose a target segment'],
+    scenarioIds: [EvTurnaroundEngine.id],
+    misconceptions: [
+      'Competitors will not respond to my price.',
+      'Matching the lowest price is the only way to keep share.',
+    ],
+    sources: [
+      'Suggested reading: Rao, Bergen & Davis, "How to Fight a Price War", '
+          'Harvard Business Review (2000).',
+      _faculty,
+    ],
+  ),
   // General management & ERP.
   Concept(
     id: 'mrp-bom',
@@ -407,6 +454,83 @@ const moreConcepts = <Concept>[
 ];
 
 const moreScenarios = <ScenarioInfo>[
+  ScenarioInfo(
+    id: EvTurnaroundEngine.id,
+    title: 'Turn Around the EV Maker',
+    subjectId: 'strategy',
+    topic: 'Integrated strategy',
+    conceptIds: [
+      'cross-functional-tradeoffs',
+      'competitive-response',
+      'inventory-investment',
+      'safety-stock',
+    ],
+    prerequisiteConceptIds: ['contribution-margin', 'profit-vs-cash'],
+    role: 'CEO',
+    industry: 'Electric vehicles',
+    context: 'Volta Mobility, a fictional Pune electric-scooter maker, has '
+        'slowing sales, a cheaper competitor, rising battery costs, growing '
+        'inventory and limited working capital. As CEO you have five '
+        'quarters to turn it around.',
+    objectives: [
+      'Make pricing, marketing, production, supply and capital decisions '
+          'that work together.',
+      'Respond to a competitor\'s price cut without starting a losing '
+          'price war.',
+      'Plan batteries and capacity through a supply disruption and a '
+          'demand surge.',
+      'Protect cash while choosing which opportunity to fund.',
+    ],
+    durationLabel: '40–60 minutes',
+    durationMinutes: 50,
+    structure: 'Five simulated quarters',
+    decisionsSummary: 'Price, marketing spend, target segment, production, '
+        'battery supplier and quantity, capital allocation',
+    deliverable: 'Decision journal, board memo and Boardroom Challenge',
+    limitations: 'One company, three segments and one rule-based '
+        'competitor. Numbers are fictional teaching assumptions, not market '
+        'data. Decision quality is scored on illustrative weights (financial '
+        '30%, market 20%, operations 20%, strategy 20%, risk 10%).',
+    difficulty: 'Advanced',
+    style: DecisionStyle.quantitative,
+    readinessCheck: [
+      Mcq(
+        'A scooter sells for ₹1,00,000 and costs ₹80,000 to make. You cut '
+            'the price to ₹90,000. By how much must volume rise to keep '
+            'total contribution the same?',
+        ['10%', '50%', '100%'],
+        2,
+        'Contribution falls from ₹20,000 to ₹10,000 a scooter, so you must '
+            'sell twice as many: +100%.',
+        conceptId: 'contribution-margin',
+      ),
+      Mcq(
+        'You build 2,000 more scooters than you sell. What happens to cash?',
+        [
+          'Nothing until they are sold.',
+          'Cash falls by what they cost to make, even though profit does not.',
+          'Cash rises because inventory is an asset.',
+        ],
+        1,
+        'Building stock uses cash now; the cost reaches profit only when the '
+            'scooters are sold.',
+        conceptId: 'profit-vs-cash',
+      ),
+    ],
+    misconceptions: [
+      'The highest profit means the best decisions.',
+      'Matching a rival\'s price cut is always necessary.',
+      'Cheaper suppliers are always better.',
+      'Producing at full capacity lowers costs, so it is always right.',
+    ],
+    facultyGuide: 'Run individually or in teams of five, one person per '
+        'function (marketing, operations, supply chain, finance, strategy). '
+        'Use standard conditions for comparability; alternative conditions '
+        'reshuffle Q2–Q4 events within fixed bounds. Debrief by comparing '
+        'decision-quality scores with profit, then run the Boardroom '
+        'Challenge.',
+    teamMode: true,
+  ),
   ScenarioInfo(
     id: ErpEngine.id,
     title: 'Run the Company',
@@ -819,6 +943,34 @@ const moreScenarios = <ScenarioInfo>[
 ];
 
 const moreDiagnostics = <String, List<Mcq>>{
+  'strategy': [
+    Mcq(
+      'A rival cuts its price 12%. Which response is most likely to protect '
+          'profit?',
+      [
+        'Always match the cut.',
+        'Compare the margin you would lose with the volume you would keep, '
+            'and consider a segment where price matters less.',
+        'Ignore it; customers are loyal.',
+      ],
+      1,
+      'A response should weigh margin against volume and the rival\'s '
+          'likely reaction, not reflexively match.',
+      conceptId: 'competitive-response',
+    ),
+    Mcq(
+      'Sales want a price cut, operations want full production, finance '
+          'wants cash. The CEO should…',
+      [
+        'side with the largest department',
+        'set price, production and purchasing together so they fit',
+        'let each function decide its own part',
+      ],
+      1,
+      'Decisions across functions interact; a CEO chooses a coherent set.',
+      conceptId: 'cross-functional-tradeoffs',
+    ),
+  ],
   'general-management': [
     Mcq(
       'An ERP system mainly helps a company…',

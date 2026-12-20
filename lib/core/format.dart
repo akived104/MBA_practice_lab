@@ -12,6 +12,14 @@ String formatLakh(num rupees, {int decimals = 1}) {
   return '$sign₹${v.abs().toStringAsFixed(decimals)} L';
 }
 
+const double crore = 10000000;
+
+String formatCrore(num rupees, {int decimals = 2}) {
+  final v = rupees / crore;
+  final sign = v < 0 ? '−' : '';
+  return '$sign₹${v.abs().toStringAsFixed(decimals)} Cr';
+}
+
 String formatRupees(num rupees) {
   final negative = rupees < 0;
   final digits = rupees.abs().round().toString();

@@ -8,6 +8,9 @@
 //                              caseContext, turns } -> { reply }
 //   POST /v1/coach/feedback  { mode?: "interview" | "boardroom", caseContext, turns }
 //                            -> { feedback }
+//   POST /v1/coach/round     { caseContext, round } -> { advice }
+//                            The round advisor (analyst, decision evaluation,
+//                            market intelligence) for one round.
 //   POST /v1/agent           { learner, turns } -> { reply, actions, looked }
 //                            The practice coach agent (see agent.mjs).
 //   GET  /health             -> { ok, model, agent }
@@ -21,7 +24,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { AGENT_START_MARKER, parseSnapshot, runAgent } from './agent.mjs';
 import { RequestError } from './errors.mjs';
 import {
-  BOARDROOM_SCHEMA, FEEDBACK_SCHEMA, START_MARKER, systemPrompt,
+  ADVISOR_SCHEMA, BOARDROOM_SCHEMA, FEEDBACK_SCHEMA, START_MARKER, systemPrompt,
 } from './prompts.mjs';
 
 const LIMITS = {
@@ -153,6 +156,27 @@ export function createCoach({
       }
     },
 
+    async roundAdvice({ caseContext, round }) {
+      const n = Number(round);
+      if (!Number.isInteger(n) || n < 1 || n > 24) {
+        throw new RequestError(400, 'round must be a round number');
+      }
+      const response = await call({
+        system: systemPrompt('advisor', caseContext),
+        messages: [{
+          role: 'user',
+          content: `Advise the student on round ${n} of the case record.`,
+        }],
+        maxTokens: 12000,
+        format: { type: 'json_schema', schema: ADVISOR_SCHEMA },
+      });
+      try {
+        return { advice: JSON.parse(textOf(response)) };
+      } catch {
+        throw new RequestError(502, 'The advisor returned an unexpected format.');
+      }
+    },
+
     async agent({ learner, turns }) {
       return runAgent({
         call,
@@ -240,7 +264,8 @@ export function createServer({
       const isReply = url.pathname === '/v1/coach';
       const isFeedback = url.pathname === '/v1/coach/feedback';
       const isAgent = url.pathname === '/v1/agent';
-      if (req.method !== 'POST' || (!isReply && !isFeedback && !isAgent)) {
+      const isRound = url.pathname === '/v1/coach/round';
+      if (req.method !== 'POST' || (!isReply && !isFeedback && !isAgent && !isRound)) {
         throw new RequestError(404, 'Not found');
       }
       if (accessCode && req.headers['x-coach-access-code'] !== accessCode) {
@@ -268,6 +293,10 @@ export function createServer({
       const caseContext = String(body.caseContext || '').slice(0, LIMITS.caseChars);
       if (!caseContext.trim()) throw new RequestError(400, 'caseContext is required');
 
+      if (isRound) {
+        send(200, await coach.roundAdvice({ caseContext, round: body.round }));
+        return;
+      }
       const result = isReply
         ? await coach.reply({ mode: body.mode, caseContext, turns })
         : await coach.feedback({ mode: body.mode, caseContext, turns });

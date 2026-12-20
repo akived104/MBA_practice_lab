@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import '../../content/catalog.dart';
 import '../../core/format.dart';
 import '../../data/coach.dart';
+import '../../data/delivery.dart';
 import '../coach_case.dart';
 import '../store_scope.dart';
+import '../voice.dart';
 import '../widgets/common.dart';
 
 const coachModeLabels = {
@@ -118,6 +120,13 @@ class _CoachScreenState extends State<CoachScreen> {
   bool _scoring = false;
   CoachException? _error;
 
+  // Voice coach: speak answers, hear the questions.
+  VoiceIO? _voice;
+  bool _readAloud = false;
+  bool _listening = false;
+  SpokenAnswer? _spoken;
+  String _typedBefore = '';
+
   /// What to retry after an error: a reply or the feedback.
   Future<void> Function()? _retry;
 
@@ -142,6 +151,8 @@ class _CoachScreenState extends State<CoachScreen> {
 
   @override
   void dispose() {
+    _voice?.stop();
+    _voice?.silence();
     _input.dispose();
     _scroll.dispose();
     super.dispose();
@@ -189,14 +200,71 @@ class _CoachScreenState extends State<CoachScreen> {
         th.turns.add(CoachTurn('coach', text, DateTime.now()));
         if (backend.isAi) th.usedAi = true;
         if (mounted) await context.storeRead.saveCoachThread(th);
+        if (_readAloud && _voice != null) {
+          final say = speakable(text);
+          _voice!.speak(say.text, speaker: say.speaker);
+        }
       });
 
+  Future<void> _toggleMic() async {
+    final v = _voice ??= voiceFactory();
+    if (_listening) {
+      final a = await v.stop();
+      if (mounted) {
+        setState(() {
+          _listening = false;
+          _spoken = a ?? _spoken;
+        });
+      }
+      return;
+    }
+    if (!await v.init()) {
+      if (mounted) {
+        showMessage(context,
+            "Voice input doesn't work in this browser. Use Chrome, Edge or "
+            'Safari, or the mobile app, or type your answer.');
+      }
+      return;
+    }
+    _typedBefore = _input.text.trim();
+    setState(() => _listening = true);
+    await v.listen((words, done) {
+      if (!mounted) return;
+      final text = [if (_typedBefore.isNotEmpty) _typedBefore, words].join(' ');
+      _input.value = TextEditingValue(
+          text: text, selection: TextSelection.collapsed(offset: text.length));
+      if (done && _listening) _toggleMic();
+    });
+  }
+
+  Future<void> _toggleReadAloud() async {
+    final v = _voice ??= voiceFactory();
+    final on = !_readAloud;
+    setState(() => _readAloud = on);
+    if (!on) {
+      await v.silence();
+      return;
+    }
+    await v.init();
+    final last = _thread!.turns.lastWhere((t) => t.fromCoach,
+        orElse: () => CoachTurn('coach', '', DateTime.now()));
+    if (last.text.isNotEmpty) {
+      final say = speakable(last.text);
+      await v.speak(say.text, speaker: say.speaker);
+    }
+  }
+
   Future<void> _send([String? preset]) async {
+    if (_listening && preset == null) await _toggleMic();
+    if (!mounted) return;
     final text = (preset ?? _input.text).trim();
     if (text.isEmpty || _busy) return;
     _input.clear();
+    final spoken = preset == null ? _spoken : null;
+    _spoken = null;
     final th = _thread!;
-    setState(() => th.turns.add(CoachTurn('student', text, DateTime.now())));
+    setState(() => th.turns
+        .add(CoachTurn('student', text, DateTime.now(), voice: spoken)));
     await context.storeRead.saveCoachThread(th);
     await _askCoach();
   }
@@ -237,6 +305,15 @@ class _CoachScreenState extends State<CoachScreen> {
         title: Text('${coachModeLabels[widget.mode]} · ${info.title}',
             overflow: TextOverflow.ellipsis),
         actions: [
+          IconButton(
+            tooltip: _readAloud
+                ? 'Stop reading questions aloud'
+                : 'Read questions aloud',
+            icon: Icon(_readAloud
+                ? Icons.volume_up_outlined
+                : Icons.volume_off_outlined),
+            onPressed: _toggleReadAloud,
+          ),
           if (interview && !finished)
             Padding(
               padding: const EdgeInsets.only(right: 8),
@@ -312,6 +389,9 @@ class _CoachScreenState extends State<CoachScreen> {
                       ),
                     if (th.feedback != null)
                       InterviewFeedbackCard(feedback: th.feedback!),
+                    if (th.feedback != null &&
+                        deliveryReport(th.turns) != null)
+                      DeliveryCard(report: deliveryReport(th.turns)!),
                   ],
                 ),
               ),
@@ -382,13 +462,27 @@ class _CoachScreenState extends State<CoachScreen> {
                     maxLength: 3000,
                     textInputAction: TextInputAction.newline,
                     decoration: InputDecoration(
-                      hintText:
-                          interview ? 'Your answer…' : 'Reply to the coach…',
+                      hintText: _listening
+                          ? 'Listening… speak your answer, then check the '
+                              'transcript'
+                          : interview
+                              ? 'Your answer… (or tap the mic)'
+                              : 'Reply to the coach…',
                       border: const OutlineInputBorder(),
                       counterText: '',
                       isDense: true,
                     ),
                   ),
+                ),
+                const SizedBox(width: 8),
+                IconButton.filledTonal(
+                  tooltip: _listening
+                      ? 'Stop listening'
+                      : 'Speak your answer',
+                  isSelected: _listening,
+                  icon: const Icon(Icons.mic_none),
+                  selectedIcon: const Icon(Icons.stop),
+                  onPressed: _busy ? null : _toggleMic,
                 ),
                 const SizedBox(width: 8),
                 IconButton.filled(
@@ -580,6 +674,38 @@ class InterviewFeedbackCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(f.strongerAnswer),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+
+/// Delivery feedback for spoken answers, measured on the device.
+class DeliveryCard extends StatelessWidget {
+  const DeliveryCard({super.key, required this.report});
+  final DeliveryReport report;
+
+  @override
+  Widget build(BuildContext context) {
+    final r = report;
+    return SectionCard(
+      title: 'Delivery · ${r.answers} spoken answer(s)',
+      subtitle: 'Measured on your device. Recordings are not kept.',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          InfoRow('Pace', r.wordsPerMinute == 0
+              ? '—'
+              : '${r.wordsPerMinute} words a minute (aim for 130–160)'),
+          InfoRow('Filler words',
+              '${r.fillers} (${r.fillersPerHundred.toStringAsFixed(1)} per 100 words)'),
+          InfoRow('Long pauses', '${r.longPauses}'),
+          InfoRow('Answer first',
+              '${(r.answerFirstShare * 100).round()}% of answers led with a position'),
+          const SizedBox(height: 8),
+          for (final tip in r.tips)
+            FeedbackTile(text: tip, icon: Icons.record_voice_over_outlined),
         ],
       ),
     );

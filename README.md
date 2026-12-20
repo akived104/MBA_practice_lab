@@ -11,7 +11,7 @@ learned. It started from the **suggested first release** in the product spec
 (`trial app specs.docx`) and now adds accounts, more realistic simulations,
 an Insights blog and a progress scorecard.
 
-### Ten simulations
+### Eleven simulations
 
 | Subject | Simulation | What it feels like |
 | --- | --- | --- |
@@ -25,6 +25,7 @@ an Insights blog and a progress scorecard.
 | Entrepreneurship | **Survive the Next Six Months** | A start-up's runway: hiring, burn multiple, pricing and raising with dilution. |
 | Negotiation | **The Supplier Agreement** | Four sessions, four issues, a BATNA, counter-offers and managing the deal afterwards. |
 | Organisational behaviour | **The High-Performing but Difficult Team** | A qualitative people-management case scored on trust, output, wellbeing and fairness. |
+| Strategy (integrated) | **Turn Around the EV Maker** | Five quarters as CEO of a fictional Pune e-scooter maker: price, marketing, target segment, production, battery supplier and capital projects together. Q2 a rival price cut, Q3 a battery disruption, Q4 a demand surge with a fleet order, Q5 cash pressure and an expansion choice (alternative conditions reshuffle and resize these events within fixed bounds). The rival reacts to your pricing by rule, and every quarter is scored for decision quality. |
 
 Each simulation has standard and alternative conditions, a stakeholder inbox
 with urgent messages, round headlines, an evidence room, a decision journal
@@ -77,6 +78,38 @@ After every simulation (on the debrief and summary screens) students can:
   quality on financial (30%), market (20%), operational (20%), strategic
   (20%) and risk (10%) dimensions, gives a 0–100 decision-quality score,
   a note from each board member and what to do differently.
+
+### BizSim features
+
+Built from the BizSim scope document. The rule throughout: the engine
+calculates, the AI explains, and the student decides.
+
+- **Decision quality every round.** Engines that support it (the EV
+  turnaround) score each round 0–100 on financial performance 30%, market
+  20%, operational efficiency 20%, strategic decision-making 20% and risk
+  management 10%, shown as a breakdown on the round results.
+- **Business advisor.** After each round, **Ask the AI advisor** explains
+  where the company stands, what each decision did and its trade-off, what
+  the market and competitor did, the concept at work and what to watch
+  next. It quotes only figures from the case record and never tells the
+  student what to decide. Offline, a rule-based advisor builds the same
+  card from the engine's feedback.
+- **Market intelligence and scenario generation** in the EV engine are
+  deterministic rules (rival price reactions; event order and severity
+  drawn from bounded templates with the session seed), so attempts stay
+  comparable and replayable.
+- **Leaderboard** (Progress → Leaderboard): best finished attempt per
+  person, ranked by average decision quality, or by the headline metric
+  for other simulations. It covers accounts and the sample class on this
+  device; a shared class leaderboard needs a backend.
+- **Voice coach.** In the debrief, mock interview and Boardroom
+  Challenge, tap the mic to speak an answer (the transcript appears in the
+  box to check and edit before sending) and the speaker icon to hear
+  questions read aloud, with a different voice pitch for each board
+  member. Spoken answers get a **Delivery** card with pace, filler words,
+  long pauses and answer-first. Speech recognition runs in the browser or
+  on the device (Chrome, Edge, Safari, Android, iOS; not Firefox); audio
+  is never stored or sent, only the text.
 
 ### Practice coach (AI agent)
 

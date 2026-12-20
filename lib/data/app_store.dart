@@ -14,6 +14,7 @@ import 'auth.dart';
 import 'coach.dart';
 import 'news.dart';
 import 'practice_coach.dart';
+import 'round_advisor.dart';
 import 'persistence.dart';
 
 class SubmissionException implements Exception {
@@ -61,6 +62,7 @@ class AppStore extends ChangeNotifier {
   static const _kCoach = 'coachThreads';
   static const _kCoachServer = 'coachServer';
   static const _kPractice = 'practiceCoach';
+  static const _kRoundAdvice = 'roundAdvice';
 
   /// Coach server compiled into the app with
   /// `--dart-define=COACH_URL=https://…` (and optionally COACH_ACCESS_CODE).
@@ -135,6 +137,14 @@ class AppStore extends ChangeNotifier {
       _loadList(await _kv.read(_kCoach), _coach, CoachThread.fromJson);
       _loadList(await _kv.read(_kPractice), _practice,
           PracticeCoachState.fromJson);
+      final advice = await _kv.read(_kRoundAdvice);
+      if (advice != null) {
+        _decode(advice).forEach((sid, rounds) => _roundAdvice[sid] = {
+              for (final e in (rounds as Map).entries)
+                int.parse(e.key as String):
+                    RoundAdvice.fromJson((e.value as Map).cast())
+            });
+      }
       final server = await _kv.read(_kCoachServer);
       if (server != null) _coachServer = CoachServerConfig.fromJson(_decode(server));
       final read = await _kv.read(_kReadPosts);
@@ -341,6 +351,26 @@ class AppStore extends ChangeNotifier {
     }
     await _savePractice();
     notifyListeners();
+  }
+
+  final Map<String, Map<int, RoundAdvice>> _roundAdvice = {};
+
+  /// The business advisor's saved reading of a round, if the student asked.
+  RoundAdvice? roundAdvice(String sessionId, int round) =>
+      _roundAdvice[sessionId]?[round];
+
+  Future<void> saveRoundAdvice(
+      String sessionId, int round, RoundAdvice advice) async {
+    (_roundAdvice[sessionId] ??= {})[round] = advice;
+    notifyListeners();
+    await _kv.write(
+        _kRoundAdvice,
+        jsonEncode({
+          for (final e in _roundAdvice.entries)
+            e.key: {
+              for (final r in e.value.entries) '${r.key}': r.value.toJson()
+            }
+        }));
   }
 
   Future<void> savePracticePlan(SavedPlan? plan) async {

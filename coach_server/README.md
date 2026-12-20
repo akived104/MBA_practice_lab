@@ -12,6 +12,7 @@ access code.
 | --- | --- |
 | `POST /v1/coach` | Debrief, mock-interview or Boardroom Challenge reply. Body: `{mode, caseContext, turns}` with mode `debrief`, `interview` or `boardroom` |
 | `POST /v1/coach/feedback` | Scores a finished mock interview or Boardroom Challenge (structured JSON). Body: `{mode, caseContext, turns}` |
+| `POST /v1/coach/round` | The business advisor's reading of one round (structured JSON). Body: `{caseContext, round}` → `{advice}` |
 | `POST /v1/agent` | The practice coach agent (below). Body: `{learner, turns}` → `{reply, actions, looked}` |
 | `GET /health` | Status check used by **Settings → AI case coach → Test connection** |
 
@@ -43,6 +44,14 @@ checks every id an action uses and returns an error to Claude if it is
 wrong. Tools use strict schemas, the loop stops after 8 steps, and each
 reply lists the tools used so the app can show "Checked your progress,
 concept mastery…".
+
+## Business advisor
+
+`/v1/coach/round` combines BizSim's business analyst, decision evaluator
+and market intelligence roles in one call. It returns `position`,
+`decisions` (decision, effect, trade-off), `market`, `concept` and
+`watchNext`. The prompt allows only figures that appear in the case record
+and forbids telling the student what to do next.
 
 ## Boardroom Challenge
 

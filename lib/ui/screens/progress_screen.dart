@@ -7,6 +7,7 @@ import '../store_scope.dart';
 import '../transcript_pdf.dart';
 import '../widgets/common.dart';
 import 'concept_screen.dart';
+import 'leaderboard_screen.dart';
 import 'portfolio_screen.dart';
 
 /// Progress scorecard: the learner's index, subjects, calibration,
@@ -274,6 +275,16 @@ class ProgressScreen extends StatelessWidget {
                 ],
               ),
             ),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.leaderboard_outlined),
+              title: const Text('Leaderboard'),
+              subtitle: const Text('Compare finished attempts on this device'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const LeaderboardScreen())),
+            ),
+          ),
           Card(
             child: ListTile(
               leading: const Icon(Icons.folder_open_outlined),

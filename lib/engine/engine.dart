@@ -72,7 +72,7 @@ class ValidationIssue {
   bool get isError => severity == Severity.error;
 }
 
-enum MetricFormat { lakh, units, percent, number, weeks, rupees, score }
+enum MetricFormat { lakh, crore, units, percent, number, weeks, rupees, score }
 
 class MetricDef {
   const MetricDef(
@@ -285,6 +285,9 @@ abstract class ScenarioEngine {
 
   /// Heading for the round's ledger on the results screen.
   String get ledgerTitle => 'Profit reconciliation';
+
+  /// Money format for the ledger lines.
+  MetricFormat get ledgerFormat => MetricFormat.lakh;
   String get memoPrompt;
 
   SimState initialState(String conditions, int seed);
