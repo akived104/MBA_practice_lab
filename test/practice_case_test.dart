@@ -9,7 +9,9 @@ import 'package:mba_practice_lab/engine/registry.dart';
 import 'package:mba_practice_lab/engine/working_capital_engine.dart';
 import 'package:mba_practice_lab/ui/agent_snapshot.dart';
 import 'package:mba_practice_lab/ui/coach_case.dart';
+import 'package:mba_practice_lab/data/coach.dart';
 import 'package:mba_practice_lab/ui/screens/practice_coach_screen.dart';
+import 'package:mba_practice_lab/ui/voice.dart';
 
 import 'practice_coach_test.dart' show host, storeWithAttempt;
 
@@ -27,6 +29,7 @@ PracticeCase sampleCase({CaseDifficulty d = CaseDifficulty.hardest}) =>
     );
 
 void main() {
+  voiceTests();
   test('a case swaps the engine company name in briefs and messages', () {
     final c = sampleCase();
     final engine = engineFor(PricingEngine.id);
@@ -135,6 +138,51 @@ void main() {
     await tester.tap(find.text('Start this case'));
     await tester.pumpAndSettle();
     expect(store.sessions.where((s) => s.caseId != null), hasLength(1));
+    await tester.binding.setSurfaceSize(null);
+  });
+}
+
+class _FakeVoice implements VoiceIO {
+  bool _on = false;
+  @override
+  Future<bool> init() async => true;
+  @override
+  Future<void> listen(void Function(String words, bool done) onWords) async {
+    _on = true;
+    onWords('Drill me on working capital', false);
+  }
+
+  @override
+  Future<SpokenAnswer?> stop() async {
+    _on = false;
+    return null;
+  }
+
+  @override
+  bool get listening => _on;
+  @override
+  Future<void> speak(String text, {String? speaker}) async {}
+  @override
+  Future<void> silence() async {}
+}
+
+void voiceTests() {
+  testWidgets('the Coach tab mic puts speech in the message box',
+      (tester) async {
+    final store = await storeWithAttempt();
+    final old = voiceFactory;
+    voiceFactory = _FakeVoice.new;
+    addTearDown(() => voiceFactory = old);
+    await tester.binding.setSurfaceSize(const Size(900, 1600));
+    await tester.pumpWidget(host(store, const PracticeCoachScreen()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Speak your answer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Drill me on working capital'), findsOneWidget);
+    await tester.tap(find.byTooltip('Send'));
+    await tester.pumpAndSettle();
+    expect(store.practiceCoach.turns.where((t) => !t.fromCoach).last.text,
+        'Drill me on working capital');
     await tester.binding.setSurfaceSize(null);
   });
 }
