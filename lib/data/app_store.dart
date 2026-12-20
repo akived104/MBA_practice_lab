@@ -39,7 +39,7 @@ class WeakConcept {
 /// completed rounds are never rewritten, and the scenario version used is
 /// pinned to the attempt.
 class AppStore extends ChangeNotifier {
-  AppStore(this._kv, {NewsService? news, this.coachClient})
+  AppStore(this._kv, {NewsService? news, this.coachClient, this.siteOrigin})
       : auth = AuthService(_kv),
         news = news ?? NewsService(_kv);
 
@@ -100,6 +100,11 @@ class AppStore extends ChangeNotifier {
   final http.Client? coachClient;
   final List<CoachThread> _coach = [];
   CoachServerConfig? _coachServer;
+
+  /// Where the web app is served from (null off the web). The site may run
+  /// the coach itself at `/api/coach` (a Netlify Edge Function).
+  final Uri? siteOrigin;
+  CoachServerConfig? _siteCoach;
   final List<PracticeCoachState> _practice = [];
 
   // ---------------------------------------------------------------- loading
@@ -244,8 +249,36 @@ class AppStore extends ChangeNotifier {
 
   /// The coach server this device uses. Settings override the address
   /// compiled into the app.
-  CoachServerConfig get coachServer =>
-      _coachServer?.isSet == true ? _coachServer! : defaultCoachServer;
+  CoachServerConfig get coachServer {
+    if (_coachServer?.isSet == true) return _coachServer!;
+    if (defaultCoachServer.isSet) return defaultCoachServer;
+    return _siteCoach ?? defaultCoachServer;
+  }
+
+  /// Looks for a coach run by the site itself at `/api/coach`, and uses it
+  /// when its AI key is set. Without one, the app keeps the offline coach.
+  Future<void> discoverSiteCoach() async {
+    final origin = siteOrigin;
+    if (origin == null || defaultCoachServer.isSet) return;
+    final url = '${origin.origin}/api/coach';
+    final client = coachClient ?? http.Client();
+    try {
+      final res = await client
+          .get(Uri.parse('$url/health'))
+          .timeout(const Duration(seconds: 10));
+      if (res.statusCode != 200) return;
+      final j = jsonDecode(res.body);
+      if (j is Map && j['ok'] == true) {
+        _siteCoach = CoachServerConfig(
+            url: url, accessCode: defaultCoachServer.accessCode);
+        notifyListeners();
+      }
+    } catch (_) {
+      // No site coach (or the app shell came back): stay offline.
+    } finally {
+      if (coachClient == null) client.close();
+    }
+  }
 
   /// Whether the coach server address comes from Settings on this device.
   bool get coachServerCustom => _coachServer?.isSet == true;

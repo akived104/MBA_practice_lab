@@ -367,11 +367,14 @@ class RemoteCoach implements CoachBackend {
     try {
       j = (jsonDecode(utf8.decode(res.bodyBytes)) as Map).cast();
     } catch (_) {}
-    if (res.statusCode != 200 || j == null) {
+    // The Netlify coach streams its answer after a 200 status line, so it
+    // reports errors in the body as { error, status }.
+    if (res.statusCode != 200 || j == null || j['error'] != null) {
       final msg = j?['error'] as String?;
+      final status = (j?['status'] as num?)?.toInt() ?? res.statusCode;
       throw CoachException(
-          msg ?? 'The AI coach returned an error (${res.statusCode}).',
-          offlineHelps: res.statusCode != 400 && res.statusCode != 413);
+          msg ?? 'The AI coach returned an error ($status).',
+          offlineHelps: status != 400 && status != 413);
     }
     return j;
   }
@@ -429,7 +432,17 @@ class RemoteCoach implements CoachBackend {
       throw CoachException('The server answered with an error '
           '(${res.statusCode}). Check the address.');
     }
-    final j = (jsonDecode(res.body) as Map).cast<String, dynamic>();
+    final Map<String, dynamic> j;
+    try {
+      j = (jsonDecode(res.body) as Map).cast<String, dynamic>();
+    } catch (_) {
+      throw CoachException('${config.url} is not a coach server. '
+          'Check the address.');
+    }
+    if (j['ok'] == false) {
+      throw CoachException(j['error'] as String? ??
+          'The coach server is not set up yet.');
+    }
     return j['model'] as String? ?? 'unknown model';
   }
 }
