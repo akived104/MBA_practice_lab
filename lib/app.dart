@@ -75,6 +75,21 @@ ThemeData buildTheme(Brightness b, AccessibilityPrefs prefs) {
     inputDecorationTheme: const InputDecorationTheme(
       border: OutlineInputBorder(),
     ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+    ),
+    appBarTheme: const AppBarTheme(
+      titleTextStyle: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+    ),
     pageTransitionsTheme: prefs.reduceMotion
         ? const PageTransitionsTheme(builders: {
             TargetPlatform.android: _NoTransition(),

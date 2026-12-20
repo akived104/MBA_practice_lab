@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/brand.dart';
 
 import '../../content/catalog.dart';
 import '../../data/models.dart';
@@ -130,15 +131,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SizedBox(height: 24),
-        Icon(Icons.insights, size: 56, color: t.colorScheme.primary),
-        const SizedBox(height: 16),
-        Text('MBA Practice Lab', style: t.textTheme.headlineMedium),
         const SizedBox(height: 8),
-        Text('Practise the decisions behind your MBA subjects before facing '
-            'them at work.',
-            style: t.textTheme.titleMedium),
-        const SizedBox(height: 24),
+        const BrandHero(),
+        const SizedBox(height: 16),
         const SectionCard(
           title: 'How it works',
           child: BulletList([

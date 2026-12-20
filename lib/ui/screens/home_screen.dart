@@ -6,6 +6,7 @@ import '../../data/models.dart';
 import '../session_router.dart';
 import '../store_scope.dart';
 import '../widgets/common.dart';
+import '../widgets/brand.dart';
 import 'concept_screen.dart';
 import 'onboarding_screen.dart';
 import 'scenario_detail_screen.dart';
@@ -41,15 +42,12 @@ class HomeScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('MBA Practice Lab')),
       body: PageBody(
         children: [
-          Text('Hello, ${p.name}', style: t.textTheme.headlineSmall),
-          const SizedBox(height: 4),
-          Text('Practise the decisions behind your MBA subjects.',
-              style: t.textTheme.bodyLarge
-                  ?.copyWith(color: t.colorScheme.onSurfaceVariant)),
-          if (p.goals.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text('Your goal: ${p.goals}', style: t.textTheme.bodyMedium),
-          ],
+          _WelcomeBanner(
+            name: p.name,
+            goal: p.goals,
+            completed: completed.length,
+            onNavigate: onNavigate,
+          ),
           const SizedBox(height: 16),
           if (active.isNotEmpty)
             SectionCard(
@@ -272,6 +270,87 @@ class _AssignmentTile extends StatelessWidget {
                       }
                     },
               child: const Text('Start')),
+    );
+  }
+}
+
+/// The banner at the top of Home: greeting, tagline and the two main ways in.
+class _WelcomeBanner extends StatelessWidget {
+  const _WelcomeBanner({
+    required this.name,
+    required this.goal,
+    required this.completed,
+    required this.onNavigate,
+  });
+  final String name;
+  final String goal;
+  final int completed;
+  final ValueChanged<int> onNavigate;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    const on = Colors.white;
+    return Container(
+      decoration: brandDecoration(context, radius: 16),
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Welcome back, $name',
+            style: t.textTheme.headlineSmall?.copyWith(
+              color: on,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            completed == 0
+                ? 'Your first decision is waiting. Pick a simulation and '
+                      'see what your choices do to the business.'
+                : '$completed simulation${completed == 1 ? '' : 's'} '
+                      'completed. What will you decide next?',
+            style: t.textTheme.bodyLarge?.copyWith(
+              color: on.withValues(alpha: 0.9),
+            ),
+          ),
+          if (goal.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              'Your goal: $goal',
+              style: t.textTheme.bodyMedium?.copyWith(
+                color: on.withValues(alpha: 0.8),
+              ),
+            ),
+          ],
+          const SizedBox(height: 18),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: on,
+                  foregroundColor: const Color(0xFF0E2A47),
+                ),
+                icon: const Icon(Icons.play_arrow_rounded),
+                label: const Text('Explore simulations'),
+                onPressed: () => onNavigate(1),
+              ),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: on,
+                  side: BorderSide(color: on.withValues(alpha: 0.6)),
+                ),
+                icon: const Icon(Icons.psychology_alt_outlined),
+                label: const Text('Ask your coach'),
+                onPressed: () => onNavigate(4),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
