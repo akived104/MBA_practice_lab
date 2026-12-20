@@ -6,6 +6,7 @@ import '../../engine/registry.dart';
 import '../session_router.dart';
 import '../store_scope.dart';
 import '../widgets/common.dart';
+import '../widgets/round_advisor_card.dart';
 import 'workspace_screen.dart' show InboxCard, MetricTile, confidenceLabel;
 
 /// Consequences of a locked round, the three feedback layers, and the
@@ -109,6 +110,8 @@ class _RoundResultScreenState extends State<RoundResultScreen> {
               ],
             ),
           ),
+          if (DecisionQualityCard.applies(m))
+            DecisionQualityCard(metrics: m),
           if (rec.result.messages.isNotEmpty)
             InboxCard(
                 messages: rec.result.messages, title: 'New messages'),
@@ -125,7 +128,7 @@ class _RoundResultScreenState extends State<RoundResultScreen> {
           if (rec.result.ledger.isNotEmpty)
             SectionCard(
               title: engine.ledgerTitle,
-              child: _Ledger(lines: rec.result.ledger),
+              child: _Ledger(lines: rec.result.ledger, format: engine.ledgerFormat),
             ),
           if (showExplanations) ...[
             SectionCard(
@@ -163,6 +166,13 @@ class _RoundResultScreenState extends State<RoundResultScreen> {
             SectionCard(
               title: 'What this ${engine.roundUnit.toLowerCase()} tested',
               child: Text(brief.tests),
+            ),
+            RoundAdvisorCard(
+              session: s,
+              round: widget.round,
+              engine: engine,
+              previous: previousMetrics,
+              brief: brief.tests,
             ),
           ] else
             const SectionCard(
@@ -238,8 +248,9 @@ class _RoundResultScreenState extends State<RoundResultScreen> {
 }
 
 class _Ledger extends StatelessWidget {
-  const _Ledger({required this.lines});
+  const _Ledger({required this.lines, this.format = MetricFormat.lakh});
   final List<LedgerLine> lines;
+  final MetricFormat format;
 
   @override
   Widget build(BuildContext context) {
@@ -258,7 +269,7 @@ class _Ledger extends StatelessWidget {
                               ?.copyWith(fontWeight: FontWeight.w700)
                           : null),
                 ),
-                Text(formatMetric(MetricFormat.lakh, l.amount),
+                Text(formatMetric(format, l.amount),
                     style: l.isTotal
                         ? t.textTheme.bodyMedium
                             ?.copyWith(fontWeight: FontWeight.w700)

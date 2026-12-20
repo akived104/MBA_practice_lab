@@ -10,9 +10,57 @@ access code.
 
 | Endpoint | What it does |
 | --- | --- |
-| `POST /v1/coach` | Debrief or mock-interview reply. Body: `{mode, caseContext, turns}` |
-| `POST /v1/coach/feedback` | Scores a finished mock interview (structured JSON) |
+| `POST /v1/coach` | Debrief, mock-interview or Boardroom Challenge reply. Body: `{mode, caseContext, turns}` with mode `debrief`, `interview` or `boardroom` |
+| `POST /v1/coach/feedback` | Scores a finished mock interview or Boardroom Challenge (structured JSON). Body: `{mode, caseContext, turns}` |
+| `POST /v1/coach/round` | The business advisor's reading of one round (structured JSON). Body: `{caseContext, round}` → `{advice}` |
+| `POST /v1/agent` | The practice coach agent (below). Body: `{learner, turns}` → `{reply, actions, looked}` |
 | `GET /health` | Status check used by **Settings → AI case coach → Test connection** |
+
+## The practice coach agent
+
+`agent.mjs` turns the coach into an agent. The app sends a snapshot of the
+student's data (progress scorecard, concept mastery, the list of
+simulations, their attempts with full records, drill and interview
+scores). Claude then runs a tool loop on this server and decides for
+itself what to read and what to do:
+
+| Tool | Kind | What it does |
+| --- | --- | --- |
+| `get_learner_overview` | read | Profile, progress index and its components |
+| `list_simulations` | read | Catalogue with ids, subjects, concepts, attempts |
+| `list_attempts` | read | The student's attempts with a one-line result |
+| `get_attempt_record` | read | One attempt's full record (rounds, decisions, results, predictions, reflections) |
+| `get_concept_mastery` | read | Concept status, weak concepts with evidence, drill scores |
+| `get_interview_history` | read | Mock interview and Boardroom Challenge scores |
+| `propose_practice_plan` | action | Shows a 2–6 step plan card the student can save |
+| `offer_simulation` | action | Shows a button that opens one simulation |
+| `record_drill_score` | action | Scores the student's answer to a drill question (1–5) |
+
+Guardrails, from the BizSim scope document: the simulation engines
+calculate and the agent explains, so it may quote only figures that come
+from tool results; actions are cards the student accepts or ignores, and
+the agent never makes simulation decisions for the student; the server
+checks every id an action uses and returns an error to Claude if it is
+wrong. Tools use strict schemas, the loop stops after 8 steps, and each
+reply lists the tools used so the app can show "Checked your progress,
+concept mastery…".
+
+## Business advisor
+
+`/v1/coach/round` combines BizSim's business analyst, decision evaluator
+and market intelligence roles in one call. It returns `position`,
+`decisions` (decision, effect, trade-off), `market`, `concept` and
+`watchNext`. The prompt allows only figures that appear in the case record
+and forbids telling the student what to do next.
+
+## Boardroom Challenge
+
+Mode `boardroom` puts the student in front of a board (CFO Priya Menon,
+CMO Arjun Rao, COO Kavita Shah, CEO Vikram Desai) who question the
+decisions in the case record. The assessment scores decision quality, not
+just profit, on the BizSim weights: financial performance 30%, market
+20%, operational efficiency 20%, strategic decision-making 20%, risk
+management 10%. The app turns these into a 0–100 decision-quality score.
 
 ## 1. Get an API key
 
@@ -92,7 +140,9 @@ fallback model.
 ## Privacy
 
 Each request carries the student's case record (their simulated decisions,
-results and written reflections) and the coach conversation. The server
+results and written reflections) and the coach conversation. Practice
+coach requests also carry the student's progress data and up to 12 recent
+attempt records. The server
 does not store anything. Anthropic processes the requests under your API
 account's terms. Tell students this before they use the coach (the app
 also shows a notice).

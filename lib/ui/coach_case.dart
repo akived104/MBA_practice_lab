@@ -171,7 +171,38 @@ CoachCase coachCaseFor(SimSession s) {
     'The CEO walks in. Give me your recommendation in under a minute.',
   ];
 
+  final lastHead = heads.length > 1 ? heads[1] : firstHead;
+  final boardroomOpening = 'CEO Vikram Desai: Welcome. The board has read '
+      'your results on ${info.title}.'
+      '${firstHead == null ? '' : ' ${firstHead.label} went from ${formatMetric(firstHead.format, opening[firstHead.key] ?? 0)} to ${formatMetric(firstHead.format, finals[firstHead.key] ?? 0)}.'}'
+      ' Let us start with the money.\n\n'
+      'CFO Priya Menon: What did your decisions do to cash and margin, and '
+      'was that trade-off worth it?';
+  final boardroomQuestions = [
+    'CMO Arjun Rao: Which customer, pricing or market decision mattered '
+        'most for your results, and what did it cost you in another '
+        'function?',
+    'COO Kavita Shah: ${s.rounds.length >= 2 ? 'When the situation changed in $unit 2 ($twist), ' : 'When conditions changed, '}'
+        'how did your operating plan hold up, and what would you change?',
+    if (worst != null && worstGap > 0.05)
+      'CFO Priya Menon: In $unit ${worst.round} you forecast '
+          '${formatMetric(predicted.format, worst.journal.predictedValue!)} '
+          'for ${predicted.label.toLowerCase()} and got '
+          '${formatMetric(predicted.format, worst.result.metrics[engine.predictionMetric]!)}. '
+          'What did you misjudge?'
+    else if (lastHead != null)
+      'CFO Priya Menon: ${lastHead.label} ended at '
+          '${formatMetric(lastHead.format, finals[lastHead.key] ?? 0)}. '
+          'Which decision drove that, and would you make it again?',
+    'CEO Vikram Desai: What was the biggest risk you took, and how did you '
+        'limit it?',
+    'CEO Vikram Desai: If the board gave you one more $unit, what would you '
+        'do first, and why?',
+  ];
+
   return CoachCase(
+    boardroomOpening: boardroomOpening,
+    boardroomQuestions: boardroomQuestions,
     title: info.title,
     record: b.toString(),
     debriefOpening: debriefOpening,

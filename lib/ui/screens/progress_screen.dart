@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
 
+import '../../data/coach.dart';
 import '../../data/progress.dart';
 import '../store_scope.dart';
 import '../transcript_pdf.dart';
 import '../widgets/common.dart';
 import 'concept_screen.dart';
+import 'leaderboard_screen.dart';
 import 'portfolio_screen.dart';
 
 /// Progress scorecard: the learner's index, subjects, calibration,
@@ -28,6 +30,13 @@ class ProgressScreen extends StatelessWidget {
     final r = ProgressReport.of(store);
     final t = Theme.of(context);
     final portfolioCount = store.portfolio.length;
+    final boardrooms = [
+      for (final th in store.myCoachThreads)
+        if (th.mode == CoachMode.boardroom &&
+            th.feedback?.decisionQuality != null)
+          th.feedback!.decisionQuality!
+    ];
+    final drills = store.practiceCoach.drills;
     return Scaffold(
       appBar: AppBar(title: const Text('Progress')),
       body: PageBody(
@@ -142,6 +151,15 @@ class ProgressScreen extends StatelessWidget {
                         : '${r.transferCorrect} / ${r.transferAnswered}'),
                 _Stat('Insights read', '${r.insightsRead}'),
                 _Stat('Mock interviews', '${r.mockInterviews}'),
+                _Stat('Boardroom Challenges', '${boardrooms.length}'),
+                _Stat(
+                    'Best decision quality',
+                    boardrooms.isEmpty
+                        ? '—'
+                        : '${boardrooms.reduce((a, b) => a > b ? a : b)} / 100'),
+                _Stat('Coach drills', drills.isEmpty
+                    ? '0'
+                    : '${drills.length} · avg ${(drills.map((d) => d.score).reduce((a, b) => a + b) / drills.length).toStringAsFixed(1)}/5'),
               ],
             ),
           ),
@@ -257,6 +275,16 @@ class ProgressScreen extends StatelessWidget {
                 ],
               ),
             ),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.leaderboard_outlined),
+              title: const Text('Leaderboard'),
+              subtitle: const Text('Compare finished attempts on this device'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const LeaderboardScreen())),
+            ),
+          ),
           Card(
             child: ListTile(
               leading: const Icon(Icons.folder_open_outlined),

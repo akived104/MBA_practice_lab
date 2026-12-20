@@ -4,10 +4,16 @@
 // stays here, the system prompts are fixed, and request sizes are capped,
 // so the endpoint can only be used for case coaching.
 //
-//   POST /v1/coach           { mode: "debrief" | "interview", caseContext, turns }
-//                            -> { reply }
-//   POST /v1/coach/feedback  { caseContext, turns } -> { feedback }
-//   GET  /health             -> { ok, model }
+//   POST /v1/coach           { mode: "debrief" | "interview" | "boardroom",
+//                              caseContext, turns } -> { reply }
+//   POST /v1/coach/feedback  { mode?: "interview" | "boardroom", caseContext, turns }
+//                            -> { feedback }
+//   POST /v1/coach/round     { caseContext, round } -> { advice }
+//                            The round advisor (analyst, decision evaluation,
+//                            market intelligence) for one round.
+//   POST /v1/agent           { learner, turns } -> { reply, actions, looked }
+//                            The practice coach agent (see agent.mjs).
+//   GET  /health             -> { ok, model, agent }
 //
 // turns: [{ role: "coach" | "student", text }]
 
@@ -15,21 +21,20 @@ import http from 'node:http';
 import { pathToFileURL } from 'node:url';
 import Anthropic from '@anthropic-ai/sdk';
 
-import { FEEDBACK_SCHEMA, START_MARKER, systemPrompt } from './prompts.mjs';
+import { AGENT_START_MARKER, parseSnapshot, runAgent } from './agent.mjs';
+import { RequestError } from './errors.mjs';
+import {
+  ADVISOR_SCHEMA, BOARDROOM_SCHEMA, FEEDBACK_SCHEMA, START_MARKER, systemPrompt,
+} from './prompts.mjs';
 
 const LIMITS = {
-  bodyBytes: 200_000,
+  bodyBytes: 400_000,
   caseChars: 40_000,
   turns: 60,
   turnChars: 4_000,
 };
 
-export class RequestError extends Error {
-  constructor(status, message) {
-    super(message);
-    this.status = status;
-  }
-}
+export { RequestError };
 
 /** Validates and normalises the turns sent by the app. */
 export function parseTurns(raw) {
@@ -79,12 +84,13 @@ export function createCoach({
   model = process.env.COACH_MODEL || 'claude-opus-5-5',
   effort = process.env.COACH_EFFORT || 'medium',
 } = {}) {
-  async function call({ system, messages, maxTokens, format }) {
+  async function call({ system, messages, maxTokens, format, tools }) {
     const response = await client.beta.messages.create({
       model,
       max_tokens: maxTokens,
       system,
       messages,
+      ...(tools ? { tools } : {}),
       thinking: { type: 'adaptive' },
       output_config: { effort, ...(format ? { format } : {}) },
       // Cache the system prompt and case record across the turns of a
@@ -108,8 +114,8 @@ export function createCoach({
   return {
     model,
     async reply({ mode, caseContext, turns }) {
-      if (mode !== 'debrief' && mode !== 'interview') {
-        throw new RequestError(400, 'mode must be debrief or interview');
+      if (!['debrief', 'interview', 'boardroom'].includes(mode)) {
+        throw new RequestError(400, 'mode must be debrief, interview or boardroom');
       }
       const response = await call({
         system: systemPrompt(mode, caseContext),
@@ -121,27 +127,62 @@ export function createCoach({
       return { reply };
     },
 
-    async feedback({ caseContext, turns }) {
+    async feedback({ mode = 'interview', caseContext, turns }) {
+      if (mode !== 'interview' && mode !== 'boardroom') {
+        throw new RequestError(400, 'mode must be interview or boardroom');
+      }
+      const board = mode === 'boardroom';
       if (!turns.some((t) => t.role === 'student' && t.text.trim())) {
-        throw new RequestError(400, 'Answer at least one interview question first.');
+        throw new RequestError(400, board
+          ? 'Answer at least one board question first.'
+          : 'Answer at least one interview question first.');
       }
       const transcript = turns
-        .map((t) => `${t.role === 'coach' ? 'Interviewer' : 'Candidate'}: ${t.text}`)
+        .map((t) => `${t.role === 'coach' ? (board ? 'Board' : 'Interviewer') : (board ? 'Student CEO' : 'Candidate')}: ${t.text}`)
         .join('\n\n');
       const response = await call({
-        system: systemPrompt('feedback', caseContext),
+        system: systemPrompt(board ? 'boardroomFeedback' : 'feedback', caseContext),
         messages: [{
           role: 'user',
-          content: `<transcript>\n${transcript}\n</transcript>\n\nAssess the candidate.`,
+          content: `<transcript>\n${transcript}\n</transcript>\n\n${board ? 'Assess how the student defended their decisions.' : 'Assess the candidate.'}`,
         }],
         maxTokens: 12000,
-        format: { type: 'json_schema', schema: FEEDBACK_SCHEMA },
+        format: { type: 'json_schema', schema: board ? BOARDROOM_SCHEMA : FEEDBACK_SCHEMA },
       });
       try {
         return { feedback: JSON.parse(textOf(response)) };
       } catch {
         throw new RequestError(502, 'The coach returned feedback in an unexpected format.');
       }
+    },
+
+    async roundAdvice({ caseContext, round }) {
+      const n = Number(round);
+      if (!Number.isInteger(n) || n < 1 || n > 24) {
+        throw new RequestError(400, 'round must be a round number');
+      }
+      const response = await call({
+        system: systemPrompt('advisor', caseContext),
+        messages: [{
+          role: 'user',
+          content: `Advise the student on round ${n} of the case record.`,
+        }],
+        maxTokens: 12000,
+        format: { type: 'json_schema', schema: ADVISOR_SCHEMA },
+      });
+      try {
+        return { advice: JSON.parse(textOf(response)) };
+      } catch {
+        throw new RequestError(502, 'The advisor returned an unexpected format.');
+      }
+    },
+
+    async agent({ learner, turns }) {
+      return runAgent({
+        call,
+        snapshot: learner,
+        messages: toMessages(turns, AGENT_START_MARKER),
+      });
     },
   };
 }
@@ -215,12 +256,16 @@ export function createServer({
         return;
       }
       if (req.method === 'GET' && url.pathname === '/health') {
-        send(200, { ok: true, model: coach.model, accessCode: Boolean(accessCode) });
+        send(200, {
+          ok: true, model: coach.model, accessCode: Boolean(accessCode), agent: true,
+        });
         return;
       }
       const isReply = url.pathname === '/v1/coach';
       const isFeedback = url.pathname === '/v1/coach/feedback';
-      if (req.method !== 'POST' || (!isReply && !isFeedback)) {
+      const isAgent = url.pathname === '/v1/agent';
+      const isRound = url.pathname === '/v1/coach/round';
+      if (req.method !== 'POST' || (!isReply && !isFeedback && !isAgent && !isRound)) {
         throw new RequestError(404, 'Not found');
       }
       if (accessCode && req.headers['x-coach-access-code'] !== accessCode) {
@@ -239,13 +284,22 @@ export function createServer({
         if (e instanceof RequestError) throw e;
         throw new RequestError(400, 'Body must be JSON');
       }
+      const turns = parseTurns(body.turns ?? []);
+      if (isAgent) {
+        const learner = parseSnapshot(body.learner);
+        send(200, await coach.agent({ learner, turns }));
+        return;
+      }
       const caseContext = String(body.caseContext || '').slice(0, LIMITS.caseChars);
       if (!caseContext.trim()) throw new RequestError(400, 'caseContext is required');
-      const turns = parseTurns(body.turns ?? []);
 
+      if (isRound) {
+        send(200, await coach.roundAdvice({ caseContext, round: body.round }));
+        return;
+      }
       const result = isReply
         ? await coach.reply({ mode: body.mode, caseContext, turns })
-        : await coach.feedback({ caseContext, turns });
+        : await coach.feedback({ mode: body.mode, caseContext, turns });
       send(200, result);
     } catch (e) {
       if (e instanceof RequestError) {

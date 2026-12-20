@@ -701,7 +701,11 @@ class _DecisionControlState extends State<DecisionControl> {
   late final TextEditingController _text = TextEditingController();
   final _focus = FocusNode();
 
-  double get _scale => widget.spec.format == MetricFormat.lakh ? lakh : 1;
+  double get _scale => switch (widget.spec.format) {
+        MetricFormat.lakh => lakh,
+        MetricFormat.crore => crore,
+        _ => 1,
+      };
 
   @override
   void initState() {
@@ -795,6 +799,7 @@ class _DecisionControlState extends State<DecisionControl> {
                   floatingLabelBehavior: FloatingLabelBehavior.never,
                   suffixText: switch (spec.format) {
                     MetricFormat.lakh => 'lakh',
+                    MetricFormat.crore => 'crore',
                     MetricFormat.units => 'units',
                     MetricFormat.rupees => '₹',
                     _ => spec.unit.isEmpty ? null : spec.unit.trim(),
@@ -959,7 +964,11 @@ class _JournalPanelState extends State<_JournalPanel> {
 
   MetricDef get _metric => widget.engine.metrics
       .firstWhere((m) => m.key == widget.engine.predictionMetric);
-  double get _scale => _metric.format == MetricFormat.lakh ? lakh : 1;
+  double get _scale => switch (_metric.format) {
+        MetricFormat.lakh => lakh,
+        MetricFormat.crore => crore,
+        _ => 1,
+      };
 
   @override
   void initState() {
@@ -981,6 +990,7 @@ class _JournalPanelState extends State<_JournalPanel> {
     final t = Theme.of(context);
     final unit = switch (_metric.format) {
       MetricFormat.lakh => '₹ lakh',
+      MetricFormat.crore => '₹ crore',
       MetricFormat.units => 'units',
       MetricFormat.rupees => '₹',
       MetricFormat.score => 'out of 100',

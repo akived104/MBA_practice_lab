@@ -124,7 +124,7 @@ test('access code, CORS and health', async () => {
     assert.equal(res.headers.get('access-control-allow-origin'), 'https://lab.example');
     res = await fetch(`${base}/health`, { headers: { origin: 'https://evil.example' } });
     assert.equal(res.headers.get('access-control-allow-origin'), null);
-    assert.deepEqual(await res.json(), { ok: true, model: 'claude-opus-5-5', accessCode: true });
+    assert.deepEqual(await res.json(), { ok: true, model: 'claude-opus-5-5', accessCode: true, agent: true });
   });
 });
 
@@ -137,4 +137,23 @@ test('rate limiter allows max requests per window', () => {
   assert.equal(allow('b'), true);
   t = 1000;
   assert.equal(allow('a'), true);
+});
+
+test('round advice uses the advisor prompt and structured output', async () => {
+  const advice = {
+    position: 'Profit fell to ₹1.2 Cr.', decisions: [{ decision: 'Price', effect: 'x', tradeOff: 'y' }],
+    market: 'Rival cut price.', concept: 'Price elasticity', watchNext: 'Cash buffer',
+  };
+  const client = fakeClient([textResponse(JSON.stringify(advice))]);
+  await withServer({ coach: createCoach({ client }) }, async (base) => {
+    const res = await post(`${base}/v1/coach/round`, { caseContext: 'Case record', round: 2 });
+    assert.equal(res.status, 200);
+    assert.deepEqual((await res.json()).advice, advice);
+    const bad = await post(`${base}/v1/coach/round`, { caseContext: 'Case record', round: 0 });
+    assert.equal(bad.status, 400);
+  });
+  const p = client.calls[0];
+  assert.equal(p.output_config.format.type, 'json_schema');
+  assert.match(JSON.stringify(p.system), /advisor|analyst/i);
+  assert.match(p.messages[0].content, /round 2/i);
 });

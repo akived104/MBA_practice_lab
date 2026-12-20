@@ -5,22 +5,79 @@ import 'package:http/http.dart' as http;
 import 'models.dart' show newId;
 
 /// What the case coach is doing in a conversation.
-enum CoachMode { debrief, interview }
+enum CoachMode { debrief, interview, boardroom }
+
+/// Decision-quality dimensions of the Boardroom Challenge and their weights
+/// (from the BizSim scope document; illustrative, to validate in pilots).
+const boardroomWeights = {
+  'Financial performance': 0.30,
+  'Market performance': 0.20,
+  'Operational efficiency': 0.20,
+  'Strategic decision-making': 0.20,
+  'Risk management': 0.10,
+};
+
+/// One board member's comment on the student's defence.
+class BoardNote {
+  const BoardNote(this.member, this.note);
+
+  /// CFO, CMO, COO or CEO.
+  final String member;
+  final String note;
+
+  Map<String, dynamic> toJson() => {'member': member, 'note': note};
+  factory BoardNote.fromJson(Map<String, dynamic> j) =>
+      BoardNote(j['member'] as String? ?? '', j['note'] as String? ?? '');
+}
 
 class CoachTurn {
-  const CoachTurn(this.role, this.text, this.at);
+  const CoachTurn(this.role, this.text, this.at, {this.voice});
 
   /// 'coach' or 'student'.
   final String role;
   final String text;
   final DateTime at;
 
+  /// How a spoken answer was delivered; null for typed turns.
+  final SpokenAnswer? voice;
+
   bool get fromCoach => role == 'coach';
 
-  Map<String, dynamic> toJson() =>
-      {'role': role, 'text': text, 'at': at.toIso8601String()};
+  Map<String, dynamic> toJson() => {
+        'role': role,
+        'text': text,
+        'at': at.toIso8601String(),
+        if (voice != null) 'voice': voice!.toJson(),
+      };
   factory CoachTurn.fromJson(Map<String, dynamic> j) => CoachTurn(
-      j['role'] as String, j['text'] as String, DateTime.parse(j['at'] as String));
+      j['role'] as String, j['text'] as String, DateTime.parse(j['at'] as String),
+      voice: j['voice'] == null
+          ? null
+          : SpokenAnswer.fromJson((j['voice'] as Map).cast()));
+}
+
+/// Timing of a spoken answer, measured on the device. The recording itself
+/// is never kept: only the transcript and these numbers.
+class SpokenAnswer {
+  const SpokenAnswer({
+    required this.transcript,
+    required this.seconds,
+    required this.longPauses,
+  });
+
+  /// What the speech recogniser heard, before the student edited it.
+  final String transcript;
+  final double seconds;
+
+  /// Gaps of more than two seconds between recognised words.
+  final int longPauses;
+
+  Map<String, dynamic> toJson() =>
+      {'transcript': transcript, 'seconds': seconds, 'longPauses': longPauses};
+  factory SpokenAnswer.fromJson(Map<String, dynamic> j) => SpokenAnswer(
+      transcript: j['transcript'] as String? ?? '',
+      seconds: (j['seconds'] as num?)?.toDouble() ?? 0,
+      longPauses: (j['longPauses'] as num?)?.toInt() ?? 0);
 }
 
 class InterviewScore {
@@ -49,6 +106,7 @@ class InterviewFeedback {
     required this.improvements,
     required this.strongerAnswer,
     required this.automated,
+    this.boardNotes = const [],
   });
 
   /// 1–5.
@@ -62,6 +120,55 @@ class InterviewFeedback {
   /// True when produced by the offline rule-based coach.
   final bool automated;
 
+  /// Comments from each board member (Boardroom Challenge only).
+  final List<BoardNote> boardNotes;
+
+  bool get isBoardroom =>
+      scores.any((s) => boardroomWeights.containsKey(s.dimension));
+
+  /// Weighted decision-quality score from 0 to 100 (Boardroom Challenge).
+  int? get decisionQuality {
+    if (!isBoardroom) return null;
+    var total = 0.0, weight = 0.0;
+    for (final s in scores) {
+      final w = boardroomWeights[s.dimension];
+      if (w == null) continue;
+      total += w * (s.score - 1) / 4;
+      weight += w;
+    }
+    return weight == 0 ? null : (100 * total / weight).round();
+  }
+
+  /// Builds the scorecard from the board's assessment returned by the
+  /// coach server (see BOARDROOM_SCHEMA in coach_server/prompts.mjs).
+  factory InterviewFeedback.fromBoardroomJson(Map<String, dynamic> j) {
+    final scores = [
+      for (final e in (j['scores'] as List? ?? const []))
+        InterviewScore.fromJson((e as Map).cast())
+    ];
+    var total = 0.0, weight = 0.0;
+    for (final s in scores) {
+      final w = boardroomWeights[s.dimension] ?? 0;
+      total += w * s.score;
+      weight += w;
+    }
+    return InterviewFeedback(
+      overall: weight == 0 ? 1 : (total / weight).round().clamp(1, 5),
+      summary: j['summary'] as String? ?? '',
+      scores: scores,
+      strengths: [for (final e in (j['strengths'] as List? ?? const [])) '$e'],
+      improvements: [
+        for (final e in (j['improvements'] as List? ?? const [])) '$e'
+      ],
+      strongerAnswer: j['nextMove'] as String? ?? '',
+      automated: false,
+      boardNotes: [
+        for (final e in (j['boardNotes'] as List? ?? const []))
+          BoardNote.fromJson((e as Map).cast())
+      ],
+    );
+  }
+
   Map<String, dynamic> toJson() => {
         'overall': overall,
         'summary': summary,
@@ -70,6 +177,8 @@ class InterviewFeedback {
         'improvements': improvements,
         'strongerAnswer': strongerAnswer,
         'automated': automated,
+        if (boardNotes.isNotEmpty)
+          'boardNotes': boardNotes.map((e) => e.toJson()).toList(),
       };
 
   factory InterviewFeedback.fromJson(Map<String, dynamic> j,
@@ -89,6 +198,10 @@ class InterviewFeedback {
         ],
         strongerAnswer: j['strongerAnswer'] as String? ?? '',
         automated: automated ?? j['automated'] as bool? ?? false,
+        boardNotes: [
+          for (final e in (j['boardNotes'] as List? ?? const []))
+            BoardNote.fromJson((e as Map).cast())
+        ],
       );
 }
 
@@ -168,6 +281,8 @@ class CoachCase {
     required this.interviewOpening,
     required this.interviewQuestions,
     required this.takeaways,
+    this.boardroomOpening = '',
+    this.boardroomQuestions = const [],
   });
 
   final String title;
@@ -177,6 +292,10 @@ class CoachCase {
   final String interviewOpening;
   final List<String> interviewQuestions;
   final List<String> takeaways;
+
+  /// Scripted board questions for the offline Boardroom Challenge.
+  final String boardroomOpening;
+  final List<String> boardroomQuestions;
 }
 
 class CoachException implements Exception {
@@ -207,7 +326,8 @@ class CoachServerConfig {
 abstract class CoachBackend {
   bool get isAi;
   Future<String> reply(CoachMode mode, CoachCase c, List<CoachTurn> turns);
-  Future<InterviewFeedback> feedback(CoachCase c, List<CoachTurn> turns);
+  Future<InterviewFeedback> feedback(
+      CoachMode mode, CoachCase c, List<CoachTurn> turns);
 }
 
 /// Calls the coach server in `coach_server/`, which holds the Anthropic
@@ -256,6 +376,10 @@ class RemoteCoach implements CoachBackend {
     return j;
   }
 
+  /// POSTs [body] to a coach server [path] and returns the JSON reply.
+  Future<Map<String, dynamic>> postJson(String path, Map<String, dynamic> body) =>
+      _post(path, body);
+
   List<Map<String, String>> _turns(List<CoachTurn> turns) =>
       [for (final t in turns) {'role': t.role, 'text': t.text}];
 
@@ -272,14 +396,24 @@ class RemoteCoach implements CoachBackend {
 
   @override
   Future<InterviewFeedback> feedback(
-      CoachCase c, List<CoachTurn> turns) async {
+      CoachMode mode, CoachCase c, List<CoachTurn> turns) async {
+    final board = mode == CoachMode.boardroom;
     final j = await _post('/v1/coach/feedback', {
+      'mode': board ? 'boardroom' : 'interview',
       'caseContext': c.record,
       'turns': _turns(turns),
     }, timeout: const Duration(seconds: 150));
-    return InterviewFeedback.fromJson((j['feedback'] as Map).cast(),
-        automated: false);
+    final fb = (j['feedback'] as Map).cast<String, dynamic>();
+    return board
+        ? InterviewFeedback.fromBoardroomJson(fb)
+        : InterviewFeedback.fromJson(fb, automated: false);
   }
+
+  /// Sends one turn to the practice coach agent.
+  Future<Map<String, dynamic>> agent(
+      Map<String, dynamic> learner, List<CoachTurn> turns) =>
+      _post('/v1/agent', {'learner': learner, 'turns': _turns(turns)},
+          timeout: const Duration(seconds: 180));
 
   /// Checks the server is up. Returns the model name it uses.
   Future<String> check() async {
@@ -331,10 +465,19 @@ class OfflineCoach implements CoachBackend {
       CoachMode mode, CoachCase c, List<CoachTurn> turns) async {
     final answers = turns.where((t) => !t.fromCoach).toList();
     final debrief = mode == CoachMode.debrief;
+    final board = mode == CoachMode.boardroom;
     if (answers.isEmpty) {
-      return debrief ? c.debriefOpening : c.interviewOpening;
+      return debrief
+          ? c.debriefOpening
+          : board
+              ? c.boardroomOpening
+              : c.interviewOpening;
     }
-    final questions = debrief ? c.debriefQuestions : c.interviewQuestions;
+    final questions = debrief
+        ? c.debriefQuestions
+        : board
+            ? c.boardroomQuestions
+            : c.interviewQuestions;
     final i = answers.length - 1;
     final wrapUp =
         RegExp(r'wrap (it )?up', caseSensitive: false).hasMatch(answers.last.text);
@@ -351,19 +494,27 @@ class OfflineCoach implements CoachBackend {
           'You can start a mock interview on this case to practise saying '
           'them out loud.';
     }
+    if (board) {
+      return 'CEO Vikram Desai: Thank you. The board has what it needs. End '
+          "the session to see the board's assessment.";
+    }
     return 'Thank you, that is all the time we have. End the interview to '
         'see your feedback.';
   }
 
   @override
   Future<InterviewFeedback> feedback(
-      CoachCase c, List<CoachTurn> turns) async {
+      CoachMode mode, CoachCase c, List<CoachTurn> turns) async {
     final answers =
         turns.where((t) => !t.fromCoach).map((t) => t.text).toList();
     if (answers.isEmpty) {
-      throw CoachException('Answer at least one interview question first.',
+      throw CoachException(
+          mode == CoachMode.boardroom
+              ? 'Answer at least one board question first.'
+              : 'Answer at least one interview question first.',
           offlineHelps: false);
     }
+    if (mode == CoachMode.boardroom) return _boardroomFeedback(c, answers);
     final all = answers.join('\n').toLowerCase();
     final words = answers.map(_words).fold<int>(0, (a, b) => a + b);
     final avg = words / answers.length;
@@ -427,6 +578,61 @@ class OfflineCoach implements CoachBackend {
           '${s.dimension}: ${s.comment}'
       ],
       strongerAnswer: c.takeaways.join(' '),
+      automated: true,
+    );
+  }
+
+  /// Heuristic board assessment: checks whether each answer engaged with
+  /// the function the question came from, used numbers and named risks.
+  InterviewFeedback _boardroomFeedback(CoachCase c, List<String> answers) {
+    final all = answers.join('\n').toLowerCase();
+    int count(String pattern) => RegExp(pattern).allMatches(all).length;
+    int band(int hits) => hits >= 4 ? 5 : hits >= 2 ? 4 : hits >= 1 ? 3 : 2;
+    final numbers = count(r'\d[\d,.]*\s*(%|l\b|lakh|cr|k\b|units|days)?');
+    final scores = [
+      InterviewScore('Financial performance',
+          band(count(r'\b(cash|margin|profit|cost|debt|working capital|roi|return)\b') + (numbers > 2 ? 1 : 0)),
+          'Counts how often you tied your answers to cash, margin and cost.'),
+      InterviewScore('Market performance',
+          band(count(r'\b(customer|price|pricing|share|demand|competitor|segment)\b')),
+          'Counts references to customers, pricing, demand and competitors.'),
+      InterviewScore('Operational efficiency',
+          band(count(r'\b(capacity|inventory|stock|supplier|production|lead time|quality)\b')),
+          'Counts references to capacity, inventory and suppliers.'),
+      InterviewScore('Strategic decision-making',
+          band(count(r'\b(trade-?off|because|so that|therefore|long[- ]term|priorit\w*|instead)\b')),
+          'Counts explicit reasoning and trade-offs.'),
+      InterviewScore('Risk management',
+          band(count(r'\b(risk|downside|hedge|buffer|mitigat\w*|contingency|if .* then)\b')),
+          'Counts risks you named and how you would limit them.'),
+    ];
+    final fb = InterviewFeedback(
+      overall: 1,
+      summary: 'This is an automated estimate from simple checks on your '
+          '${answers.length} answers to the board. Connect the AI coach for '
+          'an assessment that reads your decisions and results.',
+      scores: scores,
+      strengths: [
+        for (final s in scores.where((s) => s.score >= 4)) s.dimension
+      ],
+      improvements: [
+        for (final s in scores.where((s) => s.score <= 2))
+          '${s.dimension}: the board heard little about this.'
+      ],
+      strongerAnswer: c.takeaways.join(' '),
+      automated: true,
+    );
+    var total = 0.0;
+    for (final s in scores) {
+      total += boardroomWeights[s.dimension]! * s.score;
+    }
+    return InterviewFeedback(
+      overall: total.round().clamp(1, 5),
+      summary: fb.summary,
+      scores: fb.scores,
+      strengths: fb.strengths,
+      improvements: fb.improvements,
+      strongerAnswer: fb.strongerAnswer,
       automated: true,
     );
   }

@@ -13,6 +13,8 @@ export 'auth.dart' show Account, AuthException;
 import 'auth.dart';
 import 'coach.dart';
 import 'news.dart';
+import 'practice_coach.dart';
+import 'round_advisor.dart';
 import 'persistence.dart';
 
 class SubmissionException implements Exception {
@@ -59,6 +61,8 @@ class AppStore extends ChangeNotifier {
   static const _kReadPosts = 'readPosts';
   static const _kCoach = 'coachThreads';
   static const _kCoachServer = 'coachServer';
+  static const _kPractice = 'practiceCoach';
+  static const _kRoundAdvice = 'roundAdvice';
 
   /// Coach server compiled into the app with
   /// `--dart-define=COACH_URL=https://…` (and optionally COACH_ACCESS_CODE).
@@ -95,6 +99,7 @@ class AppStore extends ChangeNotifier {
   final http.Client? coachClient;
   final List<CoachThread> _coach = [];
   CoachServerConfig? _coachServer;
+  final List<PracticeCoachState> _practice = [];
 
   // ---------------------------------------------------------------- loading
 
@@ -130,6 +135,16 @@ class AppStore extends ChangeNotifier {
       _loadList(
           await _kv.read(_kAnalytics), analytics, (j) => EventLog.fromJson(j));
       _loadList(await _kv.read(_kCoach), _coach, CoachThread.fromJson);
+      _loadList(await _kv.read(_kPractice), _practice,
+          PracticeCoachState.fromJson);
+      final advice = await _kv.read(_kRoundAdvice);
+      if (advice != null) {
+        _decode(advice).forEach((sid, rounds) => _roundAdvice[sid] = {
+              for (final e in (rounds as Map).entries)
+                int.parse(e.key as String):
+                    RoundAdvice.fromJson((e.value as Map).cast())
+            });
+      }
       final server = await _kv.read(_kCoachServer);
       if (server != null) _coachServer = CoachServerConfig.fromJson(_decode(server));
       final read = await _kv.read(_kReadPosts);
@@ -291,6 +306,95 @@ class AppStore extends ChangeNotifier {
   Future<void> deleteCoachThread(String id) async {
     _coach.removeWhere((t) => t.id == id);
     await _saveCoach();
+    notifyListeners();
+  }
+
+  // --------------------------------------------------------- practice coach
+
+  /// The practice coach agent when a server is configured, otherwise the
+  /// rule-based one.
+  PracticeCoachBackend practiceBackend({bool offline = false}) =>
+      !offline && coachServer.isSet
+          ? RemotePracticeCoach(remoteCoach(coachServer))
+          : const OfflinePracticeCoach();
+
+  /// The signed-in account's practice coach state.
+  PracticeCoachState get practiceCoach {
+    final id = auth.currentId ?? '';
+    for (final p in _practice) {
+      if (p.ownerId == id) return p;
+    }
+    final p = PracticeCoachState(ownerId: id);
+    _practice.add(p);
+    return p;
+  }
+
+  Future<void> _savePractice() => _kv.write(
+      _kPractice, jsonEncode(_practice.map((e) => e.toJson()).toList()));
+
+  Future<void> addPracticeTurn(AgentTurn turn) async {
+    final p = practiceCoach;
+    p.turns.add(turn);
+    // Drill scores are the one action the agent records itself: it scores
+    // an answer the student gave, and the student sees it in the reply.
+    for (final a in turn.actions) {
+      if (a.type == 'drill_score' && a.conceptId != null && a.score != null) {
+        p.drills.add(DrillScore(
+            conceptId: a.conceptId!,
+            question: a.question,
+            score: a.score!,
+            feedback: a.feedback,
+            at: turn.at,
+            ai: turn.ai));
+        await _track('drill_scored', turn.ai ? 'ai' : 'offline');
+      }
+    }
+    await _savePractice();
+    notifyListeners();
+  }
+
+  final Map<String, Map<int, RoundAdvice>> _roundAdvice = {};
+
+  /// The business advisor's saved reading of a round, if the student asked.
+  RoundAdvice? roundAdvice(String sessionId, int round) =>
+      _roundAdvice[sessionId]?[round];
+
+  Future<void> saveRoundAdvice(
+      String sessionId, int round, RoundAdvice advice) async {
+    (_roundAdvice[sessionId] ??= {})[round] = advice;
+    notifyListeners();
+    await _kv.write(
+        _kRoundAdvice,
+        jsonEncode({
+          for (final e in _roundAdvice.entries)
+            e.key: {
+              for (final r in e.value.entries) '${r.key}': r.value.toJson()
+            }
+        }));
+  }
+
+  Future<void> savePracticePlan(SavedPlan? plan) async {
+    practiceCoach.plan = plan;
+    await _savePractice();
+    if (plan != null) await _track('plan_saved', '${plan.steps.length}');
+    notifyListeners();
+  }
+
+  Future<void> togglePlanStep(int index) async {
+    final p = practiceCoach;
+    final plan = p.plan;
+    if (plan == null) return;
+    final done = {...plan.done};
+    if (!done.remove(index)) done.add(index);
+    p.plan = plan.copyWith(done: done);
+    await _savePractice();
+    notifyListeners();
+  }
+
+  /// Clears the conversation; the saved plan and drill scores stay.
+  Future<void> clearPracticeChat() async {
+    practiceCoach.turns.clear();
+    await _savePractice();
     notifyListeners();
   }
 
@@ -980,6 +1084,7 @@ class AppStore extends ChangeNotifier {
       'readPosts':
           readPosts.map((k, v) => MapEntry(k, v.toIso8601String())),
       'coach': myCoachThreads.map((e) => e.toJson()).toList(),
+      'practiceCoach': practiceCoach.toJson(),
       'reviews': [
         for (final s in mine)
           if (reviews[s.id]?.released == true) reviews[s.id]!.toJson()
@@ -1050,6 +1155,19 @@ class AppStore extends ChangeNotifier {
       _coach.add(t);
     }
     await _saveCoach();
+    final pc = j['practiceCoach'];
+    if (pc is Map) {
+      final restored = PracticeCoachState.fromJson(pc.cast());
+      final mine = practiceCoach;
+      if (mine.turns.isEmpty) mine.turns.addAll(restored.turns);
+      mine.plan ??= restored.plan;
+      for (final d in restored.drills) {
+        if (!mine.drills.any((x) => x.at == d.at && x.conceptId == d.conceptId)) {
+          mine.drills.add(d);
+        }
+      }
+      await _savePractice();
+    }
     if (profile == null && j['profile'] != null) {
       _profiles[id] = UserProfile.fromJson((j['profile'] as Map).cast());
       await _saveProfiles();
@@ -1076,7 +1194,9 @@ class AppStore extends ChangeNotifier {
     _profiles.remove(id);
     _readPosts.remove(id);
     _coach.removeWhere((t) => t.ownerId == id);
+    _practice.removeWhere((p) => p.ownerId == id);
     await _saveCoach();
+    await _savePractice();
     await _saveReadPosts();
     await _saveSessions();
     await _savePortfolio();
@@ -1101,6 +1221,7 @@ class AppStore extends ChangeNotifier {
       _kReadPosts,
       _kCoach,
       _kCoachServer,
+      _kPractice,
       'accounts',
       'currentAccount',
     ]) {
@@ -1117,6 +1238,7 @@ class AppStore extends ChangeNotifier {
     analytics.clear();
     _readPosts.clear();
     _coach.clear();
+    _practice.clear();
     _coachServer = null;
     await auth.load();
     notifyListeners();

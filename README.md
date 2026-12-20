@@ -71,6 +71,49 @@ After every simulation (on the debrief and summary screens) students can:
   business judgement, communication), strengths, improvements and a
   stronger closing answer.
 
+- **Boardroom Challenge.** From the BizSim scope: a board of four (CFO,
+  CMO, COO, CEO) questions the decisions in the attempt, each citing the
+  student's own rounds and figures. The board's assessment scores decision
+  quality on financial (30%), market (20%), operational (20%), strategic
+  (20%) and risk (10%) dimensions, gives a 0–100 decision-quality score,
+  a note from each board member and what to do differently.
+
+### BizSim features
+
+Built from the BizSim scope document. The rule throughout: the engine
+calculates, the AI explains, and the student decides.
+
+- **Business advisor.** After each round, **Ask the AI advisor** explains
+  where the company stands, what each decision did and its trade-off, what
+  the market and competitor did, the concept at work and what to watch
+  next. It quotes only figures from the case record and never tells the
+  student what to decide. Offline, a rule-based advisor builds the same
+  card from the engine's feedback.
+- **Leaderboard** (Progress → Leaderboard): best finished attempt per
+  person, ranked by the simulation's headline metric. It covers accounts and the sample class on this
+  device; a shared class leaderboard needs a backend.
+- **Voice coach.** In the debrief, mock interview and Boardroom
+  Challenge, tap the mic to speak an answer (the transcript appears in the
+  box to check and edit before sending) and the speaker icon to hear
+  questions read aloud, with a different voice pitch for each board
+  member. Spoken answers get a **Delivery** card with pace, filler words,
+  long pauses and answer-first. Speech recognition runs in the browser or
+  on the device (Chrome, Edge, Safari, Android, iOS; not Firefox); audio
+  is never stored or sent, only the text.
+
+### Practice coach (AI agent)
+
+The **Coach** tab is an AI agent that works across everything the student
+has done, not just one attempt. It reads their progress, concept mastery,
+attempts and interview scores through tools, then acts: it proposes a
+practice plan (saved as a checklist whose steps open the simulation,
+drill, mock interview or Boardroom Challenge), offers the next
+simulation, and drills the student on weak concepts, scoring each answer
+(drill scores appear on Progress). It shows which data it checked, quotes
+only figures the simulation engines calculated, and never acts without a
+tap. Offline, a rule-based coach makes a plan from weak concepts and
+unfinished simulations and runs simple drills.
+
 The AI coach uses Claude through the small proxy in `coach_server/`, which
 keeps the Anthropic API key off students' devices. See
 [coach_server/README.md](coach_server/README.md) to deploy it, then build

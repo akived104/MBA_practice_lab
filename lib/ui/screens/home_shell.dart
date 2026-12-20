@@ -6,6 +6,7 @@ import 'discover_screen.dart';
 import 'faculty/faculty_screen.dart';
 import 'home_screen.dart';
 import 'insights_screen.dart';
+import 'practice_coach_screen.dart';
 import 'progress_screen.dart';
 import 'settings_screen.dart';
 
@@ -27,6 +28,10 @@ class _Dest {
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
 
+  /// Tabs opened so far. The practice coach is built only once opened, so
+  /// it does not call the coach server when the app starts.
+  final _visited = <int>{0};
+
   @override
   Widget build(BuildContext context) {
     final faculty = context.store.profile?.role == UserRole.faculty;
@@ -39,6 +44,8 @@ class _HomeShellState extends State<HomeShell> {
           InsightsScreen()),
       const _Dest('Progress', Icons.insights_outlined, Icons.insights,
           ProgressScreen()),
+      const _Dest('Coach', Icons.auto_awesome_outlined, Icons.auto_awesome,
+          PracticeCoachScreen()),
       if (faculty)
         const _Dest('Faculty', Icons.co_present_outlined, Icons.co_present,
             FacultyScreen()),
@@ -46,10 +53,14 @@ class _HomeShellState extends State<HomeShell> {
           SettingsScreen()),
     ];
     if (_index >= dests.length) _index = 0;
+    _visited.add(_index);
     final wide = MediaQuery.sizeOf(context).width >= 840;
     final body = IndexedStack(
       index: _index,
-      children: [for (final d in dests) d.page],
+      children: [
+        for (final (i, d) in dests.indexed)
+          _visited.contains(i) ? d.page : const SizedBox.shrink()
+      ],
     );
     if (wide) {
       return Scaffold(
