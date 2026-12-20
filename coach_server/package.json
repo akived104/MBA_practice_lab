@@ -5,10 +5,14 @@
   "description": "Proxy that lets MBA Practice Lab call Claude for the AI case coach without shipping an API key in the app.",
   "type": "module",
   "main": "server.mjs",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "demo": "node demo/run_agent.mjs",
+    "demo:mock": "node demo/run_agent.mjs --mock"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.3.0"

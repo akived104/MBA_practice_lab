@@ -1,0 +1,28 @@
+Practice coach agent demo (scripted stand-in). Ctrl+C to quit.
+
+Coach is looking at your data...
+  tools called: get_learner_overview, get_concept_mastery, list_attempts, list_simulations, propose_practice_plan
+  [plan card] Next two weeks: cash, then a new subject: Built from your two finished attempts and the subjects you have not tried.
+     1. drill profit-vs-cash - Profit is not cash comes up in both of your attempts.
+     2. boardroom sess-hp963fgk8n2 - Defend your The Price–Volume Dilemma decisions in front of the board.
+     3. simulation capacity-bottleneck - The Capacity Bottleneck covers a subject you have not practised yet.
+     4. simulation run-the-company - Run the Company covers a subject you have not practised yet.
+
+Coach: Hi. I looked at your progress and your The Price–Volume Dilemma attempt (Monthly profit ₹18.0 L → ₹18.1 L; Units sold 4,000 units → 4,420 units; Average selling price ₹1,000 → ₹1,000). You reflect after every round, which is great, but your forecasts were often far from the results. I have put together a plan: start with the drill, then defend your decisions in a Boardroom Challenge. Shall we begin with the drill?
+
+You: Drill me on my weakest concept
+
+Coach is looking at your data...
+  tools called: get_concept_mastery
+
+Coach: Drill on Profit is not cash: monthly sales are ₹20 L and customers start paying in 60 days instead of 45. How much extra cash is tied up in receivables, and what would you do about it?
+
+You: It ties up about 5 lakh more, so I would tighten credit terms
+
+Coach is looking at your data...
+  tools called: get_concept_mastery, record_drill_score
+  [drill score] profit-vs-cash: 4/5 - Good: you quantified the effect and named a response. Also weigh the sales you might lose by tightening credit.
+
+Coach: Thanks. I have recorded that drill score on your Progress page. Want another question, or shall we move to the next step of your plan?
+
+You: 

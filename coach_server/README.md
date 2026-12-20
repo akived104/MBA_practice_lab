@@ -18,6 +18,8 @@ access code.
 
 ## The practice coach agent
 
+Full write-up, architecture and a terminal demo: [AGENT.md](AGENT.md).
+
 `agent.mjs` turns the coach into an agent. The app sends a snapshot of the
 student's data (progress scorecard, concept mastery, the list of
 simulations, their attempts with full records, drill and interview
