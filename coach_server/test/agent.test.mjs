@@ -90,7 +90,7 @@ test('agent loop runs tools, returns results in one message and collects actions
 
     assert.equal(client.calls.length, 3);
     const first = client.calls[0];
-    assert.equal(first.model, 'claude-opus-5-5');
+    assert.equal(first.model, 'claude-sonnet-5-5');
     assert.deepEqual(first.thinking, { type: 'adaptive' });
     assert.equal(first.fallbacks, 'default');
     assert.equal(first.tools.length, AGENT_TOOLS.length);
