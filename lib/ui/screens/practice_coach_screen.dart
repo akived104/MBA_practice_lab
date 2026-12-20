@@ -9,6 +9,7 @@ import '../../data/practice_case.dart';
 import '../../data/practice_coach.dart';
 import '../agent_snapshot.dart';
 import '../session_router.dart';
+import '../voice.dart';
 import '../store_scope.dart';
 import '../widgets/common.dart';
 import 'coach_screen.dart';
@@ -66,6 +67,7 @@ class _PracticeCoachScreenState extends State<PracticeCoachScreen> {
 
   @override
   void dispose() {
+    _voice?.stop();
     _input.dispose();
     _scroll.dispose();
     super.dispose();
@@ -103,7 +105,41 @@ class _PracticeCoachScreenState extends State<PracticeCoachScreen> {
     }
   }
 
+  VoiceIO? _voice;
+  bool _listening = false;
+  String _typedBefore = '';
+
+  /// Speech to text into the message box, so the student can check the
+  /// transcript before sending. Audio is never stored or sent.
+  Future<void> _toggleMic() async {
+    final v = _voice ??= voiceFactory();
+    if (_listening) {
+      await v.stop();
+      if (mounted) setState(() => _listening = false);
+      return;
+    }
+    if (!await v.init()) {
+      if (mounted) {
+        showMessage(context,
+            "Voice input doesn't work in this browser. Use Chrome or Edge, "
+            'or the mobile app, or type your answer.');
+      }
+      return;
+    }
+    _typedBefore = _input.text.trim();
+    setState(() => _listening = true);
+    await v.listen((words, done) {
+      if (!mounted) return;
+      final text = [if (_typedBefore.isNotEmpty) _typedBefore, words].join(' ');
+      _input.value = TextEditingValue(
+          text: text, selection: TextSelection.collapsed(offset: text.length));
+      if (done && _listening) _toggleMic();
+    });
+  }
+
   Future<void> _send([String? preset]) async {
+    if (_listening && preset == null) await _toggleMic();
+    if (!mounted) return;
     final text = (preset ?? _input.text).trim();
     if (text.isEmpty || _busy) return;
     _input.clear();
@@ -323,13 +359,23 @@ class _PracticeCoachScreenState extends State<PracticeCoachScreen> {
                     minLines: 1,
                     maxLines: 6,
                     maxLength: 3000,
-                    decoration: const InputDecoration(
-                      hintText: 'Ask your practice coach…',
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      hintText: _listening
+                          ? 'Listening… speak, then check the transcript'
+                          : 'Ask your practice coach… (or tap the mic)',
+                      border: const OutlineInputBorder(),
                       counterText: '',
                       isDense: true,
                     ),
                   ),
+                ),
+                const SizedBox(width: 8),
+                IconButton.filledTonal(
+                  tooltip: _listening ? 'Stop listening' : 'Speak your answer',
+                  isSelected: _listening,
+                  icon: const Icon(Icons.mic_none),
+                  selectedIcon: const Icon(Icons.stop),
+                  onPressed: _busy ? null : _toggleMic,
                 ),
                 const SizedBox(width: 8),
                 IconButton.filled(
