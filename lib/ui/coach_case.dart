@@ -1,6 +1,7 @@
 import '../content/catalog.dart';
 import '../data/coach.dart';
 import '../data/models.dart';
+import '../data/practice_case.dart';
 import '../engine/registry.dart';
 import 'widgets/common.dart';
 import 'widgets/session_views.dart';
@@ -12,7 +13,8 @@ String _clip(String s, int n) {
 
 /// Builds what the coach knows about an attempt: the written case record
 /// for the AI coach, and case-specific scripted prompts for the offline one.
-CoachCase coachCaseFor(SimSession s) {
+CoachCase coachCaseFor(SimSession s, {PracticeCase? practiceCase}) {
+  final pcase = practiceCase;
   final info = scenarioById(s.scenarioId);
   final engine = engineFor(s.scenarioId);
   final unit = engine.roundUnit;
@@ -26,8 +28,15 @@ CoachCase coachCaseFor(SimSession s) {
   ];
 
   // ------------------------------------------------------ full case record
-  final b = StringBuffer(sessionReport(s));
+  final b = StringBuffer(caseText(pcase, s.scenarioId, sessionReport(s)));
   b.writeln();
+  if (pcase != null) {
+    b.writeln('## Practice case');
+    b.writeln('This attempt plays a practice case the coach wrote on top of '
+        'the simulation (${pcase.difficulty.label} difficulty): '
+        '${pcase.brief}');
+    b.writeln();
+  }
   b.writeln('## Model assumptions');
   for (final a in engine.assumptions) {
     b.writeln('- $a');
@@ -42,7 +51,8 @@ CoachCase coachCaseFor(SimSession s) {
   for (final r in s.rounds) {
     final before =
         r.round == 1 ? s.initialState : s.rounds[r.round - 2].result.state;
-    final brief = engine.roundBrief(before, r.round, s.conditions);
+    final brief = caseBrief(
+        pcase, s.scenarioId, engine.roundBrief(before, r.round, s.conditions));
     b.writeln('### $unit ${r.round}: ${brief.title}');
     b.writeln('Situation: ${_clip(brief.situation, 600)}');
     b.writeln('What the round tested: ${brief.tests}');
@@ -144,8 +154,8 @@ CoachCase coachCaseFor(SimSession s) {
   ].join(', ');
   String twist = 'demand has just turned out 15% lower than planned';
   if (s.rounds.length >= 2) {
-    final brief = engine.roundBrief(
-        s.rounds[0].result.state, 2, s.conditions);
+    final brief = caseBrief(pcase, s.scenarioId,
+        engine.roundBrief(s.rounds[0].result.state, 2, s.conditions));
     final urgent = brief.messages.where((m) => m.urgent);
     twist = urgent.isNotEmpty
         ? '${urgent.first.from} (${urgent.first.role}) says: '
@@ -155,7 +165,7 @@ CoachCase coachCaseFor(SimSession s) {
             : _clip(brief.situation, 220);
   }
   final interviewOpening = "Thanks for coming in. Let's start with a case."
-      '\n\n${_clip(info.context, 700)}\n\n'
+      '\n\n${_clip(pcase == null ? info.context : '${caseText(pcase, s.scenarioId, info.context)} ${pcase.setting}', 700)}\n\n'
       'The client has asked for our help: '
       '${info.objectives.isEmpty ? 'what should they do?' : info.objectives.first.toLowerCase()}'
       '\n\nHow would you approach this problem?';

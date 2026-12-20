@@ -172,7 +172,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen>
     final engine = engineFor(s.scenarioId);
     final info = scenarioById(s.scenarioId);
     final round = s.nextRound;
-    final brief = engine.roundBrief(s.currentState, round, s.conditions);
+    final brief = store.briefFor(s, s.currentState, round);
     final blocker = store.submissionBlocker(s);
     final deadline = store.roundDeadline(s);
     final prefs = store.profile?.accessibility ?? const AccessibilityPrefs();
@@ -447,7 +447,7 @@ class _BriefPanel extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('${info.role} — ${info.context}'),
+              Text('${info.role} — ${context.store.caseTextFor(session, info.context)}'),
               const SizedBox(height: 8),
               BulletList(info.objectives),
             ],

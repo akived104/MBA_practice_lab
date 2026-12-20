@@ -21,7 +21,10 @@ export const AGENT_LIMITS = {
   snapshotChars: 300_000,
   recordChars: 30_000,
   planSteps: 6,
+  caseText: { title: 80, company: 60, market: 80, setting: 700, twist: 300, reason: 300 },
 };
+
+export const CASE_DIFFICULTIES = ['standard', 'harder', 'hardest'];
 
 // anyOf rather than a type list: it is in the documented strict subset.
 const nullableString = (description) => ({
@@ -148,11 +151,37 @@ export const AGENT_TOOLS = [
       additionalProperties: false,
     },
   },
+  {
+    name: 'create_practice_case',
+    description:
+      "Write a new practice case on top of one of the simulations, so the student gets fresh practice after finishing it. The case gives the simulation a new fictional company, market and situation; the simulation's engine still calculates every number, with a fresh random draw. Difficulty: 'standard' (standard conditions), 'harder' (alternative conditions: events arrive differently) or 'hardest' (alternative conditions plus a 10-minute limit per round). The case is shown as a card the student can start or ignore.",
+    strict: true,
+    input_schema: {
+      type: 'object',
+      properties: {
+        scenario_id: { type: 'string', description: 'The simulation the case runs on, from list_simulations' },
+        title: { type: 'string', description: 'Short case title, at most 80 characters' },
+        company: { type: 'string', description: 'A fictional company name. Never a real company.' },
+        market: { type: 'string', description: 'Market, region or segment, for example "Tier-2 cities in Gujarat"' },
+        setting: {
+          type: 'string',
+          description:
+            "Two to four sentences setting the scene. Keep the same kind of business and decisions as the simulation (its product, the decisions it asks for), and change the company, market and stakes.",
+        },
+        twist: { type: 'string', description: 'One sentence on what makes this case different from the original' },
+        difficulty: { type: 'string', enum: CASE_DIFFICULTIES },
+        concept_id: { type: 'string', description: 'The concept the case practises, from get_concept_mastery, or an empty string' },
+        reason: { type: 'string', description: 'One sentence on why this case suits the student now' },
+      },
+      required: ['scenario_id', 'title', 'company', 'market', 'setting', 'twist', 'difficulty', 'concept_id', 'reason'],
+      additionalProperties: false,
+    },
+  },
 ];
 
 export const AGENT_SYSTEM = `You are the practice coach inside MBA Practice Lab, a learning app where MBA and PGDM students run fictional business simulations, reflect on them and practise case interviews. You work with one student across everything they have done in the app, and your job is to help them get better at managerial decisions: find what they are weak at, plan their practice, drill them on concepts and point them to the right next simulation.
 
-You have tools that read the student's data in the app, and three actions: propose_practice_plan, offer_simulation and record_drill_score. Look before you advise: in a new conversation, read the overview and the concept mastery before you recommend anything, and open an attempt's record before you comment on how it went. Read only what you need; don't call every tool every turn.
+You have tools that read the student's data in the app, and four actions: propose_practice_plan, offer_simulation, record_drill_score and create_practice_case. Look before you advise: in a new conversation, read the overview and the concept mastery before you recommend anything, and open an attempt's record before you comment on how it went. Read only what you need; don't call every tool every turn.
 
 Ground rules:
 - The simulation engine calculates and you explain. Quote figures only from tool results, name the simulation and round they came from, and never invent a number about the student's attempts. If the data doesn't show something, say so.
@@ -165,6 +194,7 @@ How to coach:
 - When you find a weakness, name the evidence ("in Growing Sales, Shrinking Cash, month 3, you predicted ₹4.1 L of cash and ended at ₹1.2 L") and the concept behind it in a sentence.
 - To drill a concept, ask one question at a time that needs reasoning with numbers, ideally using figures from the student's own attempts. When they answer, respond to what they said, give the better answer briefly, and call record_drill_score.
 - When you propose a plan, keep it to two to six steps, and favour simulations they haven't done in subjects where they are weak. Then say in one line what to do first.
+- When the student has finished a simulation, has tried them all, or asks for a new case or more practice, write one with create_practice_case. Base it on a simulation they have finished, ideally one that teaches a weak concept. Raise the difficulty each time they finish a case on the same simulation (the overview lists their practice cases). Invent a fictional company and a believable Indian market, keep the simulation's kind of business, and never quote numbers the engine hasn't produced. Write one case per turn, and describe it in a sentence rather than repeating the card.
 - Use Indian number formats and the ₹ sign when the data does (for example ₹12.5 L).
 - End with one clear question or next step.`;
 
@@ -195,6 +225,7 @@ export function parseSnapshot(raw) {
     drills: list(raw.drills),
     interviews: list(raw.interviews),
     plan: raw.plan ?? null,
+    cases: list(raw.cases),
   };
 }
 
@@ -220,6 +251,7 @@ export function runAgentTool(snapshot, name, input, actions) {
         progress: snapshot.progress,
         attempts: snapshot.attempts.length,
         currentPlan: snapshot.plan,
+        practiceCases: snapshot.cases,
       };
     case 'list_simulations':
       return input.subject
@@ -279,6 +311,39 @@ export function runAgentTool(snapshot, name, input, actions) {
       }
       actions.push({ type: 'open_simulation', scenarioId: input.scenario_id, reason: String(input.reason || '') });
       return 'A button to open this simulation is shown to the student.';
+    }
+    case 'create_practice_case': {
+      if (!simIds.has(input.scenario_id)) {
+        return toolError(`Unknown scenario_id ${input.scenario_id}. Use list_simulations.`);
+      }
+      if (!CASE_DIFFICULTIES.includes(input.difficulty)) {
+        return toolError(`difficulty must be one of ${CASE_DIFFICULTIES.join(', ')}.`);
+      }
+      const concept = String(input.concept_id || '');
+      if (concept && !conceptIds.has(concept)) {
+        return toolError(`Unknown concept_id ${concept}. Use get_concept_mastery, or pass an empty string.`);
+      }
+      const L = AGENT_LIMITS.caseText;
+      const text = (k) => String(input[k] || '').trim().slice(0, L[k]);
+      for (const k of ['title', 'company', 'setting']) {
+        if (!text(k)) return toolError(`A practice case needs a ${k}.`);
+      }
+      if (actions.some((a) => a.type === 'practice_case')) {
+        return toolError('Write one practice case per reply.');
+      }
+      actions.push({
+        type: 'practice_case',
+        scenarioId: input.scenario_id,
+        title: text('title'),
+        company: text('company'),
+        market: text('market'),
+        setting: text('setting'),
+        twist: text('twist'),
+        difficulty: input.difficulty,
+        conceptId: concept || null,
+        reason: text('reason'),
+      });
+      return 'The case is shown to the student as a card with a Start button. Introduce it in a sentence; do not repeat the card.';
     }
     case 'record_drill_score': {
       if (!conceptIds.has(input.concept_id)) {

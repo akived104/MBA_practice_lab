@@ -443,6 +443,7 @@ class SimSession {
     this.assignmentId,
     this.replayOfId,
     this.replayKind,
+    this.caseId,
     this.status = SessionStatus.preparing,
     required this.createdAt,
     required this.updatedAt,
@@ -478,6 +479,9 @@ class SimSession {
 
   /// 'same' or 'new'.
   final String? replayKind;
+
+  /// The practice case this attempt plays, if the coach wrote one.
+  final String? caseId;
   SessionStatus status;
   final DateTime createdAt;
   DateTime updatedAt;
@@ -518,6 +522,7 @@ class SimSession {
         'assignmentId': assignmentId,
         'replayOfId': replayOfId,
         'replayKind': replayKind,
+        if (caseId != null) 'caseId': caseId,
         'status': status.name,
         'createdAt': createdAt.toIso8601String(),
         'updatedAt': updatedAt.toIso8601String(),
@@ -548,6 +553,7 @@ class SimSession {
         assignmentId: j['assignmentId'] as String?,
         replayOfId: j['replayOfId'] as String?,
         replayKind: j['replayKind'] as String?,
+        caseId: j['caseId'] as String?,
         status: SessionStatus.values.byName(j['status'] as String),
         createdAt: DateTime.parse(j['createdAt'] as String),
         updatedAt: DateTime.parse(j['updatedAt'] as String),

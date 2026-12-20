@@ -1,4 +1,5 @@
 import 'coach.dart';
+import 'practice_case.dart';
 
 /// The practice coach: an agent that works across all of a student's
 /// attempts. The AI version runs on the coach server (`/v1/agent`), where
@@ -51,9 +52,10 @@ class AgentAction {
     this.question = '',
     this.score,
     this.feedback = '',
+    this.caseData = const {},
   });
 
-  /// plan, open_simulation or drill_score.
+  /// plan, open_simulation, drill_score or practice_case.
   final String type;
 
   // plan
@@ -71,7 +73,12 @@ class AgentAction {
   final int? score;
   final String feedback;
 
+  // practice_case: the case as the agent wrote it (scenarioId, title,
+  // company, market, setting, twist, difficulty, conceptId, reason).
+  final Map<String, dynamic> caseData;
+
   Map<String, dynamic> toJson() => {
+        ...caseData,
         'type': type,
         if (title.isNotEmpty) 'title': title,
         if (summary.isNotEmpty) 'summary': summary,
@@ -98,6 +105,15 @@ class AgentAction {
         question: j['question'] as String? ?? '',
         score: (j['score'] as num?)?.toInt().clamp(1, 5),
         feedback: j['feedback'] as String? ?? '',
+        caseData: j['type'] == 'practice_case'
+            ? {
+                for (final k in const [
+                  'scenarioId', 'title', 'company', 'market', 'setting',
+                  'twist', 'difficulty', 'conceptId', 'reason'
+                ])
+                  if (j[k] != null) k: j[k]
+              }
+            : const {},
       );
 
   /// A one-line note added to the conversation sent back to the agent, so
@@ -106,6 +122,8 @@ class AgentAction {
         'plan' => '[Shown: practice plan "$title" with ${steps.length} steps]',
         'open_simulation' => '[Shown: button to open simulation $scenarioId]',
         'drill_score' => '[Recorded drill score $score/5 for $conceptId]',
+        'practice_case' =>
+          '[Shown: practice case "${caseData['title']}" on ${caseData['scenarioId']} (${caseData['difficulty']})]',
         _ => '',
       };
 }
@@ -240,19 +258,25 @@ class PracticeCoachState {
       {required this.ownerId,
       List<AgentTurn>? turns,
       this.plan,
-      List<DrillScore>? drills})
+      List<DrillScore>? drills,
+      List<PracticeCase>? cases})
       : turns = turns ?? [],
-        drills = drills ?? [];
+        drills = drills ?? [],
+        cases = cases ?? [];
   final String ownerId;
   final List<AgentTurn> turns;
   SavedPlan? plan;
   final List<DrillScore> drills;
+
+  /// Practice cases the coach wrote that the student saved or started.
+  final List<PracticeCase> cases;
 
   Map<String, dynamic> toJson() => {
         'ownerId': ownerId,
         'turns': turns.map((e) => e.toJson()).toList(),
         'plan': plan?.toJson(),
         'drills': drills.map((e) => e.toJson()).toList(),
+        'cases': cases.map((e) => e.toJson()).toList(),
       };
   factory PracticeCoachState.fromJson(Map<String, dynamic> j) =>
       PracticeCoachState(
@@ -267,6 +291,10 @@ class PracticeCoachState {
         drills: [
           for (final e in (j['drills'] as List? ?? const []))
             DrillScore.fromJson((e as Map).cast())
+        ],
+        cases: [
+          for (final e in (j['cases'] as List? ?? const []))
+            PracticeCase.fromJson((e as Map).cast())
         ],
       );
 }
@@ -339,6 +367,10 @@ class OfflinePracticeCoach implements PracticeCoachBackend {
     if (drillPending) return _scoreDrill(learner, prevCoach, last!.text);
     if (said.contains('drill') || said.contains('quiz') || said.contains('test me')) {
       return _drill(learner);
+    }
+    if (said.contains('case') || said.contains('more practice') ||
+        said.contains('new simulation') || said.contains('something new')) {
+      return _case(learner);
     }
     if (said.contains('next') || said.contains('which simulation')) {
       return _next(learner);
@@ -433,13 +465,7 @@ class OfflinePracticeCoach implements PracticeCoachBackend {
 
   AgentReply _next(Map<String, dynamic> learner) {
     final open = _openSims(learner);
-    if (open.isEmpty) {
-      return const AgentReply(
-          'You have finished every simulation. Try a replay with different '
-          'conditions, or a Boardroom Challenge on one you found hard.',
-          [], ['list_simulations'],
-          ai: false);
-    }
+    if (open.isEmpty) return _case(learner);
     final s = open.first;
     return AgentReply(
       'I suggest ${s['title']} next (${s['difficulty'] ?? ''}, '
@@ -451,6 +477,57 @@ class OfflinePracticeCoach implements PracticeCoachBackend {
             reason: 'A subject you have not practised yet.')
       ],
       const ['list_simulations'],
+      ai: false,
+    );
+  }
+
+  AgentReply _case(Map<String, dynamic> learner) {
+    final sims = _list(learner, 'simulations');
+    final existing = [
+      for (final c in _list(learner, 'cases'))
+        PracticeCase(
+            id: '${c['id']}',
+            scenarioId: '${c['scenarioId']}',
+            title: '',
+            company: '',
+            market: '',
+            setting: '',
+            twist: '',
+            difficulty: caseDifficultyFrom(c['difficulty'] as String?),
+            createdAt: DateTime.now())
+    ];
+    final weak = _list(learner, 'weakConcepts');
+    final now = DateTime.now();
+    final c = offlinePracticeCase(
+      sims: sims,
+      cases: existing,
+      id: 'case_${now.microsecondsSinceEpoch}',
+      at: now,
+      weakConceptId: weak.isEmpty ? null : weak.first['id'] as String?,
+      conceptsBySim: {
+        for (final s in sims)
+          '${s['id']}': [for (final e in (s['concepts'] as List? ?? const [])) '$e']
+      },
+    );
+    return AgentReply(
+      'Here is a new practice case: ${c.company}, on the same model as the '
+      'original simulation, at ${c.difficulty.label.toLowerCase()} '
+      'difficulty. Start it when you are ready. (Offline coach: cases come '
+      'from a fixed list. The AI coach writes a new one each time.)',
+      [
+        AgentAction(type: 'practice_case', title: c.title, caseData: {
+          'scenarioId': c.scenarioId,
+          'title': c.title,
+          'company': c.company,
+          'market': c.market,
+          'setting': c.setting,
+          'twist': c.twist,
+          'difficulty': c.difficulty.name,
+          if (c.conceptId != null) 'conceptId': c.conceptId,
+          'reason': c.reason,
+        })
+      ],
+      const ['list_simulations', 'get_concept_mastery', 'create_practice_case'],
       ai: false,
     );
   }

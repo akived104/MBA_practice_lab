@@ -5,6 +5,7 @@ import '../../data/models.dart';
 import '../../engine/registry.dart';
 import '../session_router.dart';
 import '../store_scope.dart';
+import '../widgets/case_brief_card.dart';
 import '../widgets/common.dart';
 import 'concept_screen.dart';
 import 'onboarding_screen.dart';
@@ -125,7 +126,7 @@ class _PrepareScreenState extends State<PrepareScreen> {
 
   Widget _brief(ScenarioInfo info, SimSession s) {
     final engine = engineFor(s.scenarioId);
-    final brief = engine.roundBrief(s.initialState, 1, s.conditions);
+    final brief = context.store.briefFor(s, s.initialState, 1);
     final a = context.store.assignment(s.assignmentId);
     return PageBody(
       maxWidth: 820,
@@ -143,12 +144,14 @@ class _PrepareScreenState extends State<PrepareScreen> {
             title: 'Instructions from your instructor',
             child: Text(a.instructions),
           ),
+        if (context.store.practiceCase(s.caseId) case final c?)
+          CaseBriefCard(c),
         SectionCard(
           title: 'Your role: ${info.role}',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(info.context),
+              Text(context.store.caseTextFor(s, info.context)),
               const SizedBox(height: 8),
               const Text('Objectives',
                   style: TextStyle(fontWeight: FontWeight.w600)),

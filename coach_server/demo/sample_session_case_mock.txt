@@ -1,0 +1,23 @@
+Practice coach agent demo (scripted stand-in). Ctrl+C to quit.
+
+Coach is looking at your data...
+  tools called: get_learner_overview, get_concept_mastery, list_attempts, list_simulations, propose_practice_plan
+  [plan card] Next two weeks: cash, then a new subject: Built from your two finished attempts and the subjects you have not tried.
+     1. drill profit-vs-cash - Profit is not cash comes up in both of your attempts.
+     2. boardroom sess-hp963fgk8n2 - Defend your The Price–Volume Dilemma decisions in front of the board.
+     3. simulation capacity-bottleneck - The Capacity Bottleneck covers a subject you have not practised yet.
+     4. simulation run-the-company - Run the Company covers a subject you have not practised yet.
+
+Coach: Hi. I looked at your progress and your The Price–Volume Dilemma attempt (Monthly profit ₹18.0 L → ₹18.1 L; Units sold 4,000 units → 4,420 units; Average selling price ₹1,000 → ₹1,000). You reflect after every round, which is great, but your forecasts were often far from the results. I have put together a plan: start with the drill, then defend your decisions in a Boardroom Challenge. Shall we begin with the drill?
+
+You: Give me a new practice case
+
+Coach is looking at your data...
+  tools called: list_simulations, get_concept_mastery, create_practice_case
+  [practice case] Kesar Home Essentials: Growing Sales, Shrinking Cash (harder, runs on growing-sales-shrinking-cash)
+     Kesar Home Essentials · Modern trade in western India: Orders from two supermarket chains have doubled in a quarter, but both pay on long credit and the warehouse is filling up.
+     What is different: Your biggest customer is asking for even longer credit terms.
+
+Coach: Here is a new case on the model you already know, at a harder level: Kesar Home Essentials, with a customer pushing for longer credit. Start it when you are ready, and tell me how you plan to protect cash in month 1.
+
+You: 

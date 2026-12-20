@@ -4,6 +4,7 @@ import '../../content/catalog.dart';
 import '../../data/models.dart';
 import '../../engine/engine.dart';
 import '../../engine/registry.dart';
+import '../store_scope.dart';
 import 'common.dart';
 
 /// Read-only views of a session shared by the debrief, the summary, the
@@ -27,7 +28,7 @@ class DecisionTimeline extends StatelessWidget {
       final before = r.round == 1
           ? session.initialState
           : session.rounds[r.round - 2].result.state;
-      final brief = engine.roundBrief(before, r.round, session.conditions);
+      final brief = context.store.briefFor(session, before, r.round);
       final specs = engine.decisionSpecs(before, r.round, session.conditions);
       items.add(Padding(
         padding: const EdgeInsets.only(bottom: 16),

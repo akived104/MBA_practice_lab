@@ -11,6 +11,7 @@ import '../widgets/session_views.dart';
 import 'coach_screen.dart';
 import 'compare_screen.dart';
 import 'portfolio_screen.dart';
+import 'practice_coach_screen.dart';
 import 'round_result_screen.dart';
 
 /// Completed session: results, model answers, faculty feedback, and the
@@ -101,6 +102,17 @@ class SessionSummaryScreen extends StatelessWidget {
                             openSession(context, r);
                           }
                         },
+                ),
+                FilledButton.tonalIcon(
+                  icon: const Icon(Icons.auto_awesome_outlined),
+                  label: const Text('Get a new practice case'),
+                  onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => PracticeCoachScreen(
+                              initialMessage:
+                                  'I just finished ${scenarioById(s.scenarioId).title}. '
+                                  'Give me a new practice case based on it.'))),
                 ),
                 OutlinedButton.icon(
                   icon: const Icon(Icons.bookmark_add_outlined),

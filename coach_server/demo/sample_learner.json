@@ -1,0 +1,506 @@
+{
+  "profile": {
+    "name": "Asha",
+    "programmeStage": "",
+    "institution": "",
+    "subjects": [],
+    "careerInterests": [],
+    "goals": ""
+  },
+  "progress": {
+    "index": 23,
+    "indexNote": "Measures practice and reflection, not ability.",
+    "components": {
+      "Breadth (scenarios completed)": 0.0,
+      "Reflection (post-round notes)": 1.0,
+      "Transfer questions answered correctly": 0.0,
+      "Forecast calibration": 0.2,
+      "Insights read": 0.0
+    },
+    "weights": {
+      "Breadth (scenarios completed)": 0.3,
+      "Reflection (post-round notes)": 0.2,
+      "Transfer questions answered correctly": 0.2,
+      "Forecast calibration": 0.15,
+      "Insights read": 0.15
+    },
+    "scenariosCompleted": 0,
+    "scenariosAvailable": 10,
+    "subjects": [
+      {
+        "id": "general-management",
+        "name": "General management & ERP",
+        "completed": 0,
+        "available": 1
+      },
+      {
+        "id": "finance",
+        "name": "Finance",
+        "completed": 0,
+        "available": 2
+      },
+      {
+        "id": "marketing",
+        "name": "Marketing & Pricing",
+        "completed": 0,
+        "available": 2
+      },
+      {
+        "id": "operations",
+        "name": "Operations",
+        "completed": 0,
+        "available": 1
+      },
+      {
+        "id": "supply-chain",
+        "name": "Supply chain",
+        "completed": 0,
+        "available": 1
+      },
+      {
+        "id": "ob",
+        "name": "Organizational behavior",
+        "completed": 0,
+        "available": 1
+      },
+      {
+        "id": "negotiation",
+        "name": "Negotiation",
+        "completed": 0,
+        "available": 1
+      },
+      {
+        "id": "entrepreneurship",
+        "name": "Entrepreneurship",
+        "completed": 0,
+        "available": 1
+      }
+    ],
+    "roundsLocked": 9,
+    "roundsWithReflection": 9,
+    "transferAnswered": 0,
+    "transferCorrect": 0,
+    "forecastAccuracyEarly": 0.17,
+    "forecastAccuracyRecent": 0.22,
+    "coachDebriefs": 0,
+    "mockInterviews": 0,
+    "bestInterviewScore": null,
+    "insightsRead": 0
+  },
+  "simulations": [
+    {
+      "id": "growing-sales-shrinking-cash",
+      "title": "Growing Sales, Shrinking Cash",
+      "subject": "finance",
+      "topic": "Working capital",
+      "difficulty": "Introductory",
+      "duration": "30–45 minutes",
+      "concepts": [
+        "profit-vs-cash",
+        "receivables-cash-conversion",
+        "inventory-investment",
+        "liquidity-financing",
+        "growth-liquidity",
+        "cost-of-trade-credit"
+      ],
+      "completed": 0,
+      "attempts": 1
+    },
+    {
+      "id": "price-volume-dilemma",
+      "title": "The Price–Volume Dilemma",
+      "subject": "marketing",
+      "topic": "Pricing",
+      "difficulty": "Intermediate",
+      "duration": "25–35 minutes",
+      "concepts": [
+        "contribution-margin",
+        "price-elasticity",
+        "reference-price"
+      ],
+      "completed": 0,
+      "attempts": 1
+    },
+    {
+      "id": "capacity-bottleneck",
+      "title": "The Capacity Bottleneck",
+      "subject": "operations",
+      "topic": "Capacity",
+      "difficulty": "Intermediate",
+      "duration": "30–40 minutes",
+      "concepts": [
+        "bottleneck",
+        "wip-littles-law",
+        "quality-cost"
+      ],
+      "completed": 0,
+      "attempts": 0
+    },
+    {
+      "id": "run-the-company",
+      "title": "Run the Company",
+      "subject": "general-management",
+      "topic": "ERP & planning",
+      "difficulty": "Advanced",
+      "duration": "45–60 minutes",
+      "concepts": [
+        "mrp-bom",
+        "sop-planning",
+        "integrated-financials"
+      ],
+      "completed": 0,
+      "attempts": 0
+    },
+    {
+      "id": "fund-the-expansion",
+      "title": "Fund the Expansion",
+      "subject": "finance",
+      "topic": "Corporate finance",
+      "difficulty": "Intermediate",
+      "duration": "30–40 minutes",
+      "concepts": [
+        "npv-capital-budgeting",
+        "capital-structure",
+        "payout-policy"
+      ],
+      "completed": 0,
+      "attempts": 0
+    },
+    {
+      "id": "launch-limited-budget",
+      "title": "Launch on a Limited Budget",
+      "subject": "marketing",
+      "topic": "Go-to-market",
+      "difficulty": "Introductory",
+      "duration": "25–35 minutes",
+      "concepts": [
+        "segmentation-targeting",
+        "channel-mix",
+        "cac-ltv"
+      ],
+      "completed": 0,
+      "attempts": 0
+    },
+    {
+      "id": "demand-shock",
+      "title": "Demand Shock",
+      "subject": "supply-chain",
+      "topic": "Inventory",
+      "difficulty": "Introductory",
+      "duration": "25–35 minutes",
+      "concepts": [
+        "lead-time",
+        "safety-stock",
+        "bullwhip"
+      ],
+      "completed": 0,
+      "attempts": 0
+    },
+    {
+      "id": "survive-six-months",
+      "title": "Survive the Next Six Months",
+      "subject": "entrepreneurship",
+      "topic": "Start-up finance",
+      "difficulty": "Intermediate",
+      "duration": "30–40 minutes",
+      "concepts": [
+        "runway-burn",
+        "saas-unit-economics",
+        "fundraising-dilution"
+      ],
+      "completed": 0,
+      "attempts": 0
+    },
+    {
+      "id": "supplier-agreement",
+      "title": "The Supplier Agreement",
+      "subject": "negotiation",
+      "topic": "Multi-issue negotiation",
+      "difficulty": "Intermediate",
+      "duration": "20–30 minutes",
+      "concepts": [
+        "batna-reservation",
+        "integrative-negotiation",
+        "negotiation-relationship"
+      ],
+      "completed": 0,
+      "attempts": 0
+    },
+    {
+      "id": "difficult-team",
+      "title": "The High-Performing but Difficult Team",
+      "subject": "ob",
+      "topic": "Teams",
+      "difficulty": "Introductory",
+      "duration": "20–30 minutes",
+      "concepts": [
+        "psych-safety",
+        "feedback-sbi",
+        "motivation-retention"
+      ],
+      "completed": 0,
+      "attempts": 0
+    }
+  ],
+  "attempts": [
+    {
+      "id": "sess-hp963fgk8n2",
+      "scenarioId": "price-volume-dilemma",
+      "title": "The Price–Volume Dilemma",
+      "status": "debrief",
+      "date": "20 Dec 2026",
+      "rounds": 4,
+      "conditions": "standard",
+      "result": "Monthly profit ₹18.0 L → ₹18.1 L; Units sold 4,000 units → 4,420 units; Average selling price ₹1,000 → ₹1,000",
+      "record": "# The Price–Volume Dilemma\n\n> SIMULATED LEARNING EXERCISE. This report describes decisions made in a fictional business simulation with simplified, stated assumptions. It is not consulting, management or employment experience.\n\n- Scenario: The Price–Volume Dilemma (model v1.1.0, standard conditions)\n- Role: Product marketing manager\n- Student: Asha\n\n## Scenario brief\nEmber, a fictional kitchen-appliance brand selling a mid-range electric kettle through retailers.\n\n- Calculate the volume increase a price cut must create.\n- Explain how discounting changes reference prices.\n- Decide when to pass on cost increases.\n- Recognise when capacity makes discounting unprofitable.\n\n## Plan\n- Objective: Grow without running out of cash\n- Assumptions: Demand holds\n- Strategy: Steady growth\n\n## Selected decisions and outcomes\n### Month 1: A stable market\n- List price per unit: ₹1,000\n- Temporary discount this month: 0%\n- Promotion intensity: None\n- Reasoning: Protect cash Assumed: Customers pay on time Rejected: Cutting price\n- Monthly profit: ₹17.9 L\n- Units sold: 3,976 units\n- Average selling price: ₹1,000\n- Contribution margin: 55.0%\n- Customer reference price: ₹1,000\n- Reflection: Customers paid later than I assumed Next: Tighten credit terms\n\n### Month 2: A competitor cuts price\n- List price per unit: ₹1,000\n- Temporary discount this month: 0%\n- Promotion intensity: None\n- Reasoning: Protect cash Assumed: Customers pay on time Rejected: Cutting price\n- Monthly profit: ₹14.1 L\n- Units sold: 3,299 units\n- Average selling price: ₹1,000\n- Contribution margin: 55.0%\n- Customer reference price: ₹1,000\n- Reflection: Customers paid later than I assumed Next: Tighten credit terms\n\n### Month 3: Input costs rise\n- List price per unit: ₹1,000\n- Temporary discount this month: 0%\n- Promotion intensity: None\n- Reasoning: Protect cash Assumed: Customers pay on time Rejected: Cutting price\n- Monthly profit: ₹12.9 L\n- Units sold: 3,388 units\n- Average selling price: ₹1,000\n- Contribution margin: 50.0%\n- Customer reference price: ₹1,000\n- Reflection: Customers paid later than I assumed Next: Tighten credit terms\n\n### Month 4: Festival season\n- List price per unit: ₹1,000\n- Temporary discount this month: 0%\n- Promotion intensity: None\n- Reasoning: Protect cash Assumed: Customers pay on time Rejected: Cutting price\n- Monthly profit: ₹18.1 L\n- Units sold: 4,420 units\n- Average selling price: ₹1,000\n- Contribution margin: 50.0%\n- Customer reference price: ₹1,000\n- Reflection: Customers paid later than I assumed Next: Tighten credit terms\n\n## Reflection\n\n\n---\nGenerated by MBA Practice Lab. All figures are simulated.\n\n## Model assumptions\n- Base demand 4,000 units a month when the price equals the customer reference price (₹1,000 at the start).\n- Price elasticity of demand: 1.8 (a 1% higher price lowers units by about 1.8%).\n- Variable cost ₹450 per unit at the start; fixed costs ₹4.0 L a month.\n- Temporary discounts apply to every unit sold that month.\n- Promotion: low intensity costs ₹1.0 L and lifts demand 6%; high costs ₹2.5 L and lifts demand 12%.\n- Capacity 6,000 units a month; excess demand is lost.\n- After each month the reference price moves 30% of the way towards the price customers actually paid.\n- Demand varies by up to ±3% (seeded). These are teaching assumptions, not market estimates.\n\n## Starting position\n- Monthly profit: ₹18.0 L\n- Units sold: 4,000 units\n- Average selling price: ₹1,000\n- Contribution margin: 55.0%\n- Customer reference price: ₹1,000\n- Cumulative profit: ₹0.0 L\n\n## Round detail\n### Month 1: A stable market\nSituation: Your kitchen-appliance brand, Ember, sells a mid-range electric kettle. The market is steady this month. Set price, discount and promotion.\nWhat the round tested: Whether you understand contribution and elasticity.\nResults: Monthly profit ₹17.9 L; Units sold 3,976 units; Average selling price ₹1,000; Contribution margin 55.0%; Customer reference price ₹1,000; Revenue ₹39.8 L; Contribution ₹21.9 L; Promotion spend ₹0.0 L; Lost sales (capacity) 0 units; Capacity utilisation 66.3%; Cumulative profit ₹17.9 L\nPredicted monthly profit: ₹4.0 L (confidence 4/5)\nExpected: Small profit\nOutcome note: You sold 3,976 units at an average of ₹1,000, earning ₹21.9 L contribution and ₹17.9 L profit.\nOutcome note: Volume changed by -0.6% and price by 0.0% compared with last month.\nOutcome note: Customers' reference price moved from ₹1,000 to ₹1,000.\n\n### Month 2: A competitor cuts price\nSituation: Brewline, your main competitor, has cut its price by 10%. Sales expects your volume to fall about 15% at an unchanged price, and this will persist.\nWhat the round tested: Whether you respond to competition with margin in mind.\nMessage from Rohan Mehta (Sales director): If we don't match Brewline we will lose shelf space. I recommend a 10% discount at least for this month.\nResults: Monthly profit ₹14.1 L; Units sold 3,299 units; Average selling price ₹1,000; Contribution margin 55.0%; Customer reference price ₹1,000; Revenue ₹33.0 L; Contribution ₹18.1 L; Promotion spend ₹0.0 L; Lost sales (capacity) 0 units; Capacity utilisation 55.0%; Cumulative profit ₹32.0 L\nPredicted monthly profit: ₹4.0 L (confidence 4/5)\nExpected: Small profit\nOutcome note: You sold 3,299 units at an average of ₹1,000, earning ₹18.1 L contribution and ₹14.1 L profit.\nOutcome note: Volume changed by -17.0% and price by 0.0% compared with last month.\nOutcome note: Customers' reference price moved from ₹1,000 to ₹1,000.\n\n### Month 3: Input costs rise\nSituation: A component supplier has raised prices. Your variable cost rises to ₹500 per unit from this month.\nWhat the round tested: Cost pass-through and margin protection.\nMessage from Neha Iyer (Finance): Our unit margin has fallen. We should decide whether to pass this on, absorb it, or offset it elsewhere.\nResults: Monthly profit ₹12.9 L; Units sold 3,388 units; Average selling price ₹1,000; Contribution margin 50.0%; Customer reference price ₹1,000; Revenue ₹33.9 L; Contribution ₹16.9 L; Promotion spend ₹0.0 L; Lost sales (capacity) 0 units; Capacity utilisation 56.5%; Cumulative profit ₹45.0 L\nPredicted monthly profit: ₹4.0 L (confidence 4/5)\nExpected: Small profit\nOutcome note: You sold 3,388 units at an average of ₹1,000, earning ₹16.9 L contribution and ₹12.9 L profit.\nOutcome note: Volume changed by +2.7% and price by 0.0% compared with last month.\nOutcome note: Customers' reference price moved from ₹1,000 to ₹1,000.\n\n### Month 4: Festival season\nSituation: Festival demand is expected to be about 30% above normal this month. Capacity remains 6,000 units.\nWhat the round tested: Pricing when capacity binds.\nMessage from Rohan Mehta (Sales director): Everyone else is running festival offers. A big discount will make sure we get our share.\nMessage from Kavya Singh (Operations): We cannot make more than 6,000 units this month, whatever the demand.\nResults: Monthly profit ₹18.1 L; Units sold 4,420 units; Average selling price ₹1,000; Contribution margin 50.0%; Customer reference price ₹1,000; Revenue ₹44.2 L; Contribution ₹22.1 L; Promotion spend ₹0.0 L; Lost sales (capacity) 0 units; Capacity utilisation 73.7%; Cumulative profit ₹63.1 L\nPredicted monthly profit: ₹4.0 L (confidence 4/5)\nExpected: Small profit\nOutcome note: You sold 4,420 units at an average of ₹1,000, earning ₹22.1 L contribution and ₹18.1 L profit.\nOutcome note: Volume changed by +30.5% and price by 0.0% compared with last month.\nOutcome note: Customers' reference price moved from ₹1,000 to ₹1,000.\n\n## Concepts this simulation teaches\n- Contribution margin: Contribution is price minus variable cost. It is what each sale adds towards fixed costs and profit, and it sets how much extra volume a price cut must create.\n- Price elasticity of demand: Elasticity measures how strongly volume responds to price. The profit-maximising price depends on elasticity and unit cost.\n- Reference prices and discounting: Customers judge prices against what they expect to pay. Frequent or deep discounts lower that reference and make future full-price sales harder.\n"
+    },
+    {
+      "id": "sess-hp963fg0pe1",
+      "scenarioId": "growing-sales-shrinking-cash",
+      "title": "Growing Sales, Shrinking Cash",
+      "status": "debrief",
+      "date": "20 Dec 2026",
+      "rounds": 5,
+      "conditions": "standard",
+      "result": "Closing cash ₹15.0 L → ₹46.3 L; Monthly profit ₹0.0 L → ₹6.2 L; Receivables ₹18.0 L → ₹23.7 L",
+      "record": "# Growing Sales, Shrinking Cash\n\n> SIMULATED LEARNING EXERCISE. This report describes decisions made in a fictional business simulation with simplified, stated assumptions. It is not consulting, management or employment experience.\n\n- Scenario: Growing Sales, Shrinking Cash (model v1.2.0, standard conditions)\n- Role: Finance manager\n- Student: Asha\n\n## Scenario brief\nAster Consumer Products, a fictional consumer-goods business selling through distributors.\n\n- Explain why a profitable business can face a cash shortage.\n- Identify how inventory and receivables affect liquidity.\n- Evaluate borrowing and growth trade-offs.\n- Recommend a policy supported by evidence.\n\n## Plan\n- Objective: Grow without running out of cash\n- Assumptions: Demand holds\n- Strategy: Steady growth\n\n## Selected decisions and outcomes\n### Month 1: Business as usual\n- Units to produce: 2,400 units\n- Customer credit terms for new sales: 30 days\n- New borrowing: ₹0.0 L\n- Debt repayment: ₹0.0 L\n- Reasoning: Protect cash Assumed: Customers pay on time Rejected: Cutting price\n- Closing cash: ₹18.0 L\n- Monthly profit: ₹6.7 L\n- Receivables: ₹30.3 L\n- Inventory: 2,975 units\n- Debt outstanding: ₹0.0 L\n- Reflection: Customers paid later than I assumed Next: Tighten credit terms\n\n### Month 2: A large order on long terms\n- Units to produce: 2,400 units\n- Customer credit terms for new sales: 30 days\n- New borrowing: ₹0.0 L\n- Debt repayment: ₹0.0 L\n- Accept the Vardhan Retail order?: No\n- Reasoning: Protect cash Assumed: Customers pay on time Rejected: Cutting price\n- Closing cash: ₹26.6 L\n- Monthly profit: ₹6.0 L\n- Receivables: ₹23.2 L\n- Inventory: 3,054 units\n- Debt outstanding: ₹0.0 L\n- Reflection: Customers paid later than I assumed Next: Tighten credit terms\n\n### Month 3: A key customer will pay late\n- Units to produce: 2,400 units\n- Customer credit terms for new sales: 30 days\n- New borrowing: ₹0.0 L\n- Debt repayment: ₹0.0 L\n- Reasoning: Protect cash Assumed: Customers pay on time Rejected: Cutting price\n- Closing cash: ₹20.7 L\n- Monthly profit: ₹6.7 L\n- Receivables: ₹36.1 L\n- Inventory: 3,003 units\n- Debt outstanding: ₹0.0 L\n- Reflection: Customers paid later than I assumed Next: Tighten credit terms\n\n### Month 4: An early-payment discount\n- Units to produce: 2,400 units\n- Customer credit terms for new sales: 30 days\n- New borrowing: ₹0.0 L\n- Debt repayment: ₹0.0 L\n- Pay this month's production bill now for a 2% discount?: No\n- Reasoning: Protect cash Assumed: Customers pay on time Rejected: Cutting price\n- Closing cash: ₹39.1 L\n- Monthly profit: ₹6.6 L\n- Receivables: ₹24.9 L\n- Inventory: 2,909 units\n- Debt outstanding: ₹0.0 L\n- Reflection: Customers paid later than I assumed Next: Tighten credit terms\n\n### Month 5: Stabilise the business\n- Units to produce: 2,400 units\n- Customer credit terms for new sales: 30 days\n- New borrowing: ₹0.0 L\n- Debt repayment: ₹0.0 L\n- Reasoning: Protect cash Assumed: Customers pay on time Rejected: Cutting price\n- Closing cash: ₹46.3 L\n- Monthly profit: ₹6.2 L\n- Receivables: ₹23.7 L\n- Inventory: 2,937 units\n- Debt outstanding: ₹0.0 L\n- Reflection: Customers paid later than I assumed Next: Tighten credit terms\n\n## Reflection\n\n\n---\nGenerated by MBA Practice Lab. All figures are simulated.\n\n## Model assumptions\n- Selling price ₹1,000 per unit; standard production cost ₹600 per unit; inventory is valued at weighted-average cost.\n- Fixed operating costs ₹3.0 L paid every month.\n- Base demand 2,400 units a month on 30-day terms. Offering 60-day terms raises modeled demand by 12%, 90-day terms by 20%. Demand varies by up to ±4% (seeded).\n- Bad debts are written off when receivables fall due: 1% (30 days), 2% (60 days), 4% (90 days).\n- Supplier bills for production are due the following month.\n- Credit facility up to ₹12.0 L; interest 1.5% a month on debt outstanding at the start of the month.\n- Production capacity 5,000 units a month. Units produced are available to sell in the same month.\n- If cash would go negative, the bank automatically draws the unused facility (1% fee). Any remaining shortfall becomes an overdue supplier payable with a 2% late fee.\n- These are invented teaching assumptions, not industry benchmarks.\n\n## Starting position\n- Closing cash: ₹15.0 L\n- Monthly profit: ₹0.0 L\n- Receivables: ₹18.0 L\n- Inventory: 3,000 units\n- Debt outstanding: ₹0.0 L\n- Cumulative profit: ₹0.0 L\n\n## Round detail\n### Month 1: Business as usual\nSituation: Demand is stable and customers are paying on schedule. Review the opening position and set this month's policies.\nWhat the round tested: Whether you understand the starting business.\nResults: Closing cash ₹18.0 L; Monthly profit ₹6.7 L; Receivables ₹30.3 L; Inventory 2,975 units; Debt outstanding ₹0.0 L; Unused credit facility ₹12.0 L; Payables ₹18.4 L; Revenue ₹24.3 L; Units sold 2,425 units; Lost sales 0 units; Service level 100.0%; Cumulative profit ₹6.7 L; Days sales outstanding 37.4\nPredicted closing cash: ₹4.0 L (confidence 4/5)\nExpected: Small profit\nOutcome note: Cash moved from ₹15.0 L to ₹18.0 L while the month's profit was ₹6.7 L.\nOutcome note: Receivables went from ₹18.0 L to ₹30.3 L; ₹12.0 L was collected.\nOutcome note: Inventory went from 3,000 to 2,975 units; 2,425 units were sold against demand of 2,425.\n\n### Month 2: A large order on long terms\nSituation: Vardhan Retail, a new national chain, offers to buy 1,500 units at ₹900 each (10% below list), paying 90 days after delivery. The order must be shipped this month.\nWhat the round tested: Growth versus liquidity.\nMessage from Meera Pillai (Head of Sales): This is the biggest single order we have been offered. It would put us in front of a national chain.\nResults: Closing cash ₹26.6 L; Monthly profit ₹6.0 L; Receivables ₹23.2 L; Inventory 3,054 units; Debt outstanding ₹0.0 L; Unused credit facility ₹12.0 L; Payables ₹14.4 L; Revenue ₹23.2 L; Units sold 2,321 units; Lost sales 0 units; Service level 100.0%; Cumulative profit ₹12.7 L; Days sales outstanding 30\nPredicted closing cash: ₹4.0 L (confidence 4/5)\nExpected: Small profit\nOutcome note: Cash moved from ₹18.0 L to ₹26.6 L while the month's profit was ₹6.0 L.\nOutcome note: Receivables went from ₹30.3 L to ₹23.2 L; ₹30.0 L was collected.\nOutcome note: Inventory went from 2,975 to 3,054 units; 2,321 units were sold against demand of 2,321.\n\n### Month 3: A key customer will pay late\nSituation: Your largest distributor has written to say that half of what it owes you this month will be paid one month late.\nWhat the round tested: Resilience and financing headroom.\nMessage from Arjun Rao (Controller): We should look at whether the facility covers us this month. I would rather plan a draw than have the bank do it for us.\nResults: Closing cash ₹20.7 L; Monthly profit ₹6.7 L; Receivables ₹36.1 L; Inventory 3,003 units; Debt outstanding ₹0.0 L; Unused credit facility ₹12.0 L; Payables ₹14.4 L; Revenue ₹24.5 L; Units sold 2,451 units; Lost sales 0 units; Service level 100.0%; Cumulative profit ₹19.4 L; Days sales outstanding 44.2\nPredicted closing cash: ₹4.0 L (confidence 4/5)\nExpected: Small profit\nOutcome note: Cash moved from ₹26.6 L to ₹20.7 L while the month's profit was ₹6.7 L.\nOutcome note: Receivables went from ₹23.2 L to ₹36.1 L; ₹11.5 L was collected.\nOutcome note: Inventory went from 3,054 to 3,003 units; 2,451 units were sold against demand of 2,451.\nOutcome note: ₹11.6 L of collections slipped to next month because of the customer delay.\n\n### Month 4: An early-payment discount\nSituation: Your main supplier offers a 2% discount if you pay this month's production bill immediately instead of next month.\nWhat the round tested: Savings versus cash flexibility.\nResults: Closing cash ₹39.1 L; Monthly profit ₹6.6 L; Receivables ₹24.9 L; Inventory 2,909 units; Debt outstanding ₹0.0 L; Unused credit facility ₹12.0 L; Payables ₹14.4 L; Revenue ₹24.9 L; Units sold 2,494 units; Lost sales 0 units; Service level 100.0%; Cumulative profit ₹26.0 L; Days sales outstanding 30\nPredicted closing cash: ₹4.0 L (confidence 4/5)\nExpected: Small profit\nOutcome note: Cash moved from ₹20.7 L to ₹39.1 L while the month's profit was ₹6.6 L.\nOutcome note: Receivables went from ₹36.1 L to ₹24.9 L; ₹35.8 L was collected.\nOutcome note: Inventory went from 3,003 to 2,909 units; 2,494 units were sold against demand of 2,494.\n\n### Month 5: Stabilise the business\nSituation: This is the final month. Leave the business in a position you can defend, then justify next quarter's policy in your memo.\nWhat the round tested: Integrated decision-making.\nResults: Closing cash ₹46.3 L; Monthly profit ₹6.2 L; Receivables ₹23.7 L; Inventory 2,937 units; Debt outstanding ₹0.0 L; Unused credit facility ₹12.0 L; Payables ₹14.4 L; Revenue ₹23.7 L; Units sold 2,372 units; Lost sales 0 units; Service level 100.0%; Cumulative profit ₹32.3 L; Days sales outstanding 30\nPredicted closing cash: ₹4.0 L (confidence 4/5)\nExpected: Small profit\nOutcome note: Cash moved from ₹39.1 L to ₹46.3 L while the month's profit was ₹6.2 L.\nOutcome note: Receivables went from ₹24.9 L to ₹23.7 L; ₹24.7 L was collected.\nOutcome note: Inventory went from 2,909 to 2,937 units; 2,372 units were sold against demand of 2,372.\n\n## Concepts this simulation teaches\n- Profit is not cash: Accrual profit records revenue when goods are delivered and costs when they are used. Cash moves when customers pay and bills are settled. A profitable business can run out of cash.\n- Receivables and cash conversion: Credit terms decide how long cash is tied up in receivables. Longer terms can win sales but stretch the cash conversion cycle and raise bad-debt risk.\n- Inventory as an investment: Stock costs cash before it earns revenue. Producing ahead of demand protects service but ties up liquidity.\n- Liquidity and short-term financing: Short-term facilities bridge timing gaps. Planned borrowing is cheaper and less risky than emergency funding; headroom is the margin of safety.\n- Growth consumes cash: Rapid growth increases receivables and inventory before it increases collections, so growth must be financed.\n- Cost of trade credit: An early-payment discount is an implicit interest rate. A 2% discount for paying one month early is worth roughly 27% a year — but only if the cash is truly spare.\n"
+    }
+  ],
+  "concepts": [
+    {
+      "id": "profit-vs-cash",
+      "name": "Profit is not cash",
+      "subject": "finance",
+      "status": "practised",
+      "attempts": 0
+    },
+    {
+      "id": "receivables-cash-conversion",
+      "name": "Receivables and cash conversion",
+      "subject": "finance",
+      "status": "practised",
+      "attempts": 0
+    },
+    {
+      "id": "inventory-investment",
+      "name": "Inventory as an investment",
+      "subject": "finance",
+      "status": "practised",
+      "attempts": 0
+    },
+    {
+      "id": "liquidity-financing",
+      "name": "Liquidity and short-term financing",
+      "subject": "finance",
+      "status": "practised",
+      "attempts": 0
+    },
+    {
+      "id": "growth-liquidity",
+      "name": "Growth consumes cash",
+      "subject": "finance",
+      "status": "practised",
+      "attempts": 0
+    },
+    {
+      "id": "cost-of-trade-credit",
+      "name": "Cost of trade credit",
+      "subject": "finance",
+      "status": "practised",
+      "attempts": 0
+    },
+    {
+      "id": "contribution-margin",
+      "name": "Contribution margin",
+      "subject": "marketing",
+      "status": "practised",
+      "attempts": 0
+    },
+    {
+      "id": "price-elasticity",
+      "name": "Price elasticity of demand",
+      "subject": "marketing",
+      "status": "practised",
+      "attempts": 0
+    },
+    {
+      "id": "reference-price",
+      "name": "Reference prices and discounting",
+      "subject": "marketing",
+      "status": "practised",
+      "attempts": 0
+    },
+    {
+      "id": "bottleneck",
+      "name": "Bottlenecks and constraints",
+      "subject": "operations",
+      "status": "notStarted",
+      "attempts": 0
+    },
+    {
+      "id": "wip-littles-law",
+      "name": "WIP and Little's law",
+      "subject": "operations",
+      "status": "notStarted",
+      "attempts": 0
+    },
+    {
+      "id": "quality-cost",
+      "name": "Cost of quality",
+      "subject": "operations",
+      "status": "notStarted",
+      "attempts": 0
+    },
+    {
+      "id": "mrp-bom",
+      "name": "Material requirements planning",
+      "subject": "general-management",
+      "status": "notStarted",
+      "attempts": 0
+    },
+    {
+      "id": "sop-planning",
+      "name": "Sales and operations planning",
+      "subject": "general-management",
+      "status": "notStarted",
+      "attempts": 0
+    },
+    {
+      "id": "integrated-financials",
+      "name": "How operations flow into the financials",
+      "subject": "general-management",
+      "status": "notStarted",
+      "attempts": 0
+    },
+    {
+      "id": "npv-capital-budgeting",
+      "name": "NPV and capital budgeting",
+      "subject": "finance",
+      "status": "notStarted",
+      "attempts": 0
+    },
+    {
+      "id": "capital-structure",
+      "name": "Capital structure and leverage",
+      "subject": "finance",
+      "status": "notStarted",
+      "attempts": 0
+    },
+    {
+      "id": "payout-policy",
+      "name": "Dividends and buybacks",
+      "subject": "finance",
+      "status": "notStarted",
+      "attempts": 0
+    },
+    {
+      "id": "segmentation-targeting",
+      "name": "Segmentation and targeting",
+      "subject": "marketing",
+      "status": "notStarted",
+      "attempts": 0
+    },
+    {
+      "id": "channel-mix",
+      "name": "Channel mix and diminishing returns",
+      "subject": "marketing",
+      "status": "notStarted",
+      "attempts": 0
+    },
+    {
+      "id": "cac-ltv",
+      "name": "CAC and customer lifetime value",
+      "subject": "marketing",
+      "status": "notStarted",
+      "attempts": 0
+    },
+    {
+      "id": "lead-time",
+      "name": "Lead time and inventory position",
+      "subject": "supply-chain",
+      "status": "notStarted",
+      "attempts": 0
+    },
+    {
+      "id": "safety-stock",
+      "name": "Safety stock and service level",
+      "subject": "supply-chain",
+      "status": "notStarted",
+      "attempts": 0
+    },
+    {
+      "id": "bullwhip",
+      "name": "The bullwhip effect",
+      "subject": "supply-chain",
+      "status": "notStarted",
+      "attempts": 0
+    },
+    {
+      "id": "runway-burn",
+      "name": "Burn rate and runway",
+      "subject": "entrepreneurship",
+      "status": "notStarted",
+      "attempts": 0
+    },
+    {
+      "id": "saas-unit-economics",
+      "name": "Subscription unit economics",
+      "subject": "entrepreneurship",
+      "status": "notStarted",
+      "attempts": 0
+    },
+    {
+      "id": "fundraising-dilution",
+      "name": "Fundraising and dilution",
+      "subject": "entrepreneurship",
+      "status": "notStarted",
+      "attempts": 0
+    },
+    {
+      "id": "batna-reservation",
+      "name": "BATNA and reservation value",
+      "subject": "negotiation",
+      "status": "notStarted",
+      "attempts": 0
+    },
+    {
+      "id": "integrative-negotiation",
+      "name": "Creating value: integrative negotiation",
+      "subject": "negotiation",
+      "status": "notStarted",
+      "attempts": 0
+    },
+    {
+      "id": "negotiation-relationship",
+      "name": "Relationships after the deal",
+      "subject": "negotiation",
+      "status": "notStarted",
+      "attempts": 0
+    },
+    {
+      "id": "psych-safety",
+      "name": "Psychological safety",
+      "subject": "ob",
+      "status": "notStarted",
+      "attempts": 0
+    },
+    {
+      "id": "feedback-sbi",
+      "name": "Giving feedback (SBI)",
+      "subject": "ob",
+      "status": "notStarted",
+      "attempts": 0
+    },
+    {
+      "id": "motivation-retention",
+      "name": "Motivating and retaining high performers",
+      "subject": "ob",
+      "status": "notStarted",
+      "attempts": 0
+    }
+  ],
+  "weakConcepts": [],
+  "drills": [],
+  "interviews": [],
+  "plan": null
+}

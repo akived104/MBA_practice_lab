@@ -3,8 +3,12 @@ import 'package:flutter/material.dart';
 import '../../content/catalog.dart';
 import '../../core/format.dart';
 import '../../data/coach.dart';
+import '../../data/models.dart';
+import '../../engine/registry.dart';
+import '../../data/practice_case.dart';
 import '../../data/practice_coach.dart';
 import '../agent_snapshot.dart';
+import '../session_router.dart';
 import '../store_scope.dart';
 import '../widgets/common.dart';
 import 'coach_screen.dart';
@@ -21,6 +25,7 @@ const _toolLabels = {
   'propose_practice_plan': 'made a plan',
   'offer_simulation': 'picked a simulation',
   'record_drill_score': 'scored a drill',
+  'create_practice_case': 'wrote a practice case',
 };
 
 const _stepLabels = {
@@ -41,7 +46,11 @@ const _stepIcons = {
 /// plans their practice, drills them on weak concepts and points them to
 /// the next simulation.
 class PracticeCoachScreen extends StatefulWidget {
-  const PracticeCoachScreen({super.key});
+  const PracticeCoachScreen({super.key, this.initialMessage});
+
+  /// Sent to the coach as soon as the screen opens, for example a request
+  /// for a new practice case from the end of a simulation.
+  final String? initialMessage;
 
   @override
   State<PracticeCoachScreen> createState() => _PracticeCoachScreenState();
@@ -134,6 +143,13 @@ class _PracticeCoachScreenState extends State<PracticeCoachScreen> {
     }
   }
 
+  Future<void> _startCase(PracticeCase c) async {
+    final store = context.storeRead;
+    final s = await store.startPracticeCase(c);
+    if (!mounted) return;
+    await openSession(context, s);
+  }
+
   @override
   Widget build(BuildContext context) {
     final store = context.store;
@@ -141,7 +157,9 @@ class _PracticeCoachScreenState extends State<PracticeCoachScreen> {
     final ai = store.coachServer.isSet && !_offline;
     if (!_started) {
       _started = true;
-      if (pc.turns.isEmpty) {
+      if (widget.initialMessage != null) {
+        Future.microtask(() => _send(widget.initialMessage));
+      } else if (pc.turns.isEmpty) {
         Future.microtask(_ask);
       } else {
         _scrollToEnd();
@@ -182,13 +200,27 @@ class _PracticeCoachScreenState extends State<PracticeCoachScreen> {
                           onOpen: _openStep,
                           onToggle: store.togglePlanStep,
                           onClear: () => store.savePracticePlan(null)),
+                    if (pc.cases.isNotEmpty)
+                      _CasesCard(
+                          cases: pc.cases,
+                          sessions: store.sessions,
+                          onStart: _startCase),
                     for (final turn in pc.turns) ...[
                       _Bubble(turn: turn),
                       if (turn.fromCoach && turn.looked.isNotEmpty)
                         _Looked(turn.looked),
-                      for (final a in turn.actions)
+                      for (final (i, a) in turn.actions.indexed)
                         _ActionCard(
                           action: a,
+                          practiceCase: a.type == 'practice_case'
+                              ? PracticeCase.fromAction(a.caseData,
+                                  id: 'case_${turn.at.microsecondsSinceEpoch}_$i',
+                                  at: turn.at,
+                                  ai: turn.ai)
+                              : null,
+                          caseSaved: (id) => pc.cases.any((c) => c.id == id),
+                          onStartCase: _startCase,
+                          onSaveCase: store.savePracticeCase,
                           saved: pc.plan != null &&
                               pc.plan!.title == a.title &&
                               pc.plan!.steps.length == a.steps.length,
@@ -258,6 +290,7 @@ class _PracticeCoachScreenState extends State<PracticeCoachScreen> {
       'Plan my practice for this week',
       'Drill me on my weakest concept',
       'Which simulation should I do next?',
+      'Give me a new practice case',
       'What should I work on before interviews?',
     ];
     return Material(
@@ -434,11 +467,19 @@ class _ActionCard extends StatelessWidget {
       {required this.action,
       required this.saved,
       required this.onOpen,
-      required this.onSave});
+      required this.onSave,
+      this.practiceCase,
+      required this.caseSaved,
+      required this.onStartCase,
+      required this.onSaveCase});
   final AgentAction action;
   final bool saved;
   final void Function(PlanStep) onOpen;
   final VoidCallback onSave;
+  final PracticeCase? practiceCase;
+  final bool Function(String id) caseSaved;
+  final Future<void> Function(PracticeCase) onStartCase;
+  final Future<void> Function(PracticeCase) onSaveCase;
 
   @override
   Widget build(BuildContext context) {
@@ -475,6 +516,17 @@ class _ActionCard extends StatelessWidget {
                     ),
             ],
           ),
+        );
+      case 'practice_case':
+        final c = practiceCase;
+        if (c == null || !engines.containsKey(c.scenarioId)) {
+          return const SizedBox.shrink();
+        }
+        return _CaseCard(
+          practiceCase: c,
+          saved: caseSaved(c.id),
+          onStart: () => onStartCase(c),
+          onSave: () => onSaveCase(c),
         );
       case 'open_simulation':
         final id = action.scenarioId;
@@ -556,6 +608,114 @@ class _SavedPlanCard extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// A practice case the coach wrote, with buttons to start or save it.
+class _CaseCard extends StatelessWidget {
+  const _CaseCard(
+      {required this.practiceCase,
+      required this.saved,
+      required this.onStart,
+      required this.onSave});
+  final PracticeCase practiceCase;
+  final bool saved;
+  final VoidCallback onStart;
+  final VoidCallback onSave;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = practiceCase;
+    final t = Theme.of(context);
+    final base = scenarioById(c.scenarioId);
+    final concept = c.conceptId == null ? null : conceptById(c.conceptId!);
+    return SectionCard(
+      title: c.title,
+      subtitle: [c.company, if (c.market.isNotEmpty) c.market].join(' · '),
+      trailing: Pill('New case', icon: Icons.auto_awesome_outlined),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(c.setting),
+          if (c.twist.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text('What is different: ${c.twist}',
+                style: t.textTheme.bodyMedium
+                    ?.copyWith(fontStyle: FontStyle.italic)),
+          ],
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 6, children: [
+            Pill('Runs on ${base.title}', icon: Icons.memory),
+            Pill(c.difficulty.label, icon: Icons.trending_up),
+            if (concept != null) Pill(concept.name, icon: Icons.lightbulb_outline),
+          ]),
+          const SizedBox(height: 6),
+          Text(
+              '${c.difficulty.explanation} The simulation engine calculates '
+              'every number, with a fresh random draw.',
+              style: t.textTheme.bodySmall
+                  ?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+          if (c.reason.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(c.reason, style: t.textTheme.bodySmall),
+          ],
+          const SizedBox(height: 10),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            FilledButton.icon(
+              icon: const Icon(Icons.play_arrow),
+              label: const Text('Start this case'),
+              onPressed: onStart,
+            ),
+            saved
+                ? const Pill('Saved to your cases', icon: Icons.check)
+                : OutlinedButton.icon(
+                    icon: const Icon(Icons.bookmark_add_outlined),
+                    label: const Text('Save for later'),
+                    onPressed: onSave,
+                  ),
+          ]),
+        ],
+      ),
+    );
+  }
+}
+
+/// The student's saved practice cases, newest first.
+class _CasesCard extends StatelessWidget {
+  const _CasesCard(
+      {required this.cases, required this.sessions, required this.onStart});
+  final List<PracticeCase> cases;
+  final List<SimSession> sessions;
+  final Future<void> Function(PracticeCase) onStart;
+
+  @override
+  Widget build(BuildContext context) {
+    final list = cases.reversed.where((c) => engines.containsKey(c.scenarioId)).take(6);
+    return SectionCard(
+      title: 'Your practice cases',
+      subtitle: 'Cases your coach wrote on top of the simulations.',
+      child: Column(children: [
+        for (final c in list)
+          Builder(builder: (context) {
+            final mine = sessions.where((s) => s.caseId == c.id).toList();
+            final done =
+                mine.where((s) => s.status == SessionStatus.completed).length;
+            return ListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              leading: const Icon(Icons.auto_awesome_outlined),
+              title: Text(c.title),
+              subtitle: Text('${c.difficulty.label} · '
+                  '${scenarioById(c.scenarioId).title}'
+                  '${done > 0 ? ' · finished $done×' : mine.isNotEmpty ? ' · in progress' : ''}'),
+              trailing: TextButton(
+                onPressed: () => onStart(c),
+                child: Text(mine.isEmpty ? 'Start' : 'Play again'),
+              ),
+            );
+          }),
+      ]),
     );
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../data/models.dart';
+import '../../data/practice_case.dart';
 import '../../engine/engine.dart';
 import '../../engine/registry.dart';
 import '../session_router.dart';
@@ -41,7 +42,7 @@ class _RoundResultScreenState extends State<RoundResultScreen> {
     final previousMetrics = widget.round == 1
         ? engine.openingMetrics(s.initialState)
         : s.rounds[widget.round - 2].result.metrics;
-    final brief = engine.roundBrief(before, widget.round, s.conditions);
+    final brief = store.briefFor(s, before, widget.round);
     final m = rec.result.metrics;
     final predMetric =
         engine.metrics.firstWhere((x) => x.key == engine.predictionMetric);
@@ -114,7 +115,10 @@ class _RoundResultScreenState extends State<RoundResultScreen> {
             DecisionQualityCard(metrics: m),
           if (rec.result.messages.isNotEmpty)
             InboxCard(
-                messages: rec.result.messages, title: 'New messages'),
+                messages: [
+                  for (final m in rec.result.messages)
+                    caseMessage(store.practiceCase(s.caseId), s.scenarioId, m)
+                ], title: 'New messages'),
           SectionCard(
             title: 'What changed',
             subtitle: 'Outcome feedback',

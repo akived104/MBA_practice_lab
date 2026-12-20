@@ -18,6 +18,8 @@ access code.
 
 ## The practice coach agent
 
+Full write-up, architecture and a terminal demo: [AGENT.md](AGENT.md).
+
 `agent.mjs` turns the coach into an agent. The app sends a snapshot of the
 student's data (progress scorecard, concept mastery, the list of
 simulations, their attempts with full records, drill and interview
@@ -35,6 +37,7 @@ itself what to read and what to do:
 | `propose_practice_plan` | action | Shows a 2–6 step plan card the student can save |
 | `offer_simulation` | action | Shows a button that opens one simulation |
 | `record_drill_score` | action | Scores the student's answer to a drill question (1–5) |
+| `create_practice_case` | action | Writes a new case (fictional company, market, twist, difficulty) on top of a simulation |
 
 Guardrails, from the BizSim scope document: the simulation engines
 calculate and the agent explains, so it may quote only figures that come
